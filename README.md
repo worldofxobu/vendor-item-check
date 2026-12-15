@@ -23,7 +23,7 @@ Your own observations are usable immediately and expire after 30 days. A recorde
 The bundled Forever database combines eligible [Everloot observations](https://everloot.app/docs/api) with reviewed player contributions. At least three independent reporters are required for a shared item/vendor relation. Classic inventories, coordinates, faction access, and prices are never substituted for missing Forever data.
 
 <!-- forever-coverage:start -->
-**Bundled Forever coverage:** 2 confirmed items and 2 vendors. Source observations as of `2026-11-09T08:20:14.478Z`.
+**Bundled Forever coverage:** 361 confirmed items and 212 vendors. Source observations as of `2026-12-14T22:40:55.798Z`.
 <!-- forever-coverage:end -->
 
 Missing data does not mean the item cannot be bought.
