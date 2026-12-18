@@ -93,7 +93,7 @@ local function MissingPrice(vendor)
         return "Reported price has unknown purchase quantity and pricing context"
     end
     if vendor.personal then
-        return "No recorded coin price for this character"
+        return "No recorded coin price"
     end
     return "Price not recorded"
 end
@@ -109,6 +109,9 @@ function VIC:BrowserOfferText(vendor, price)
     elseif vendor.alternateCost then parts[#parts + 1] = "Alternate costs apply"
     elseif price ~= nil then parts[#parts + 1] = (self:FormatMoney(price) or "0c") .. " (Classic reference)"
     else parts[#parts + 1] = MissingPrice(vendor) end
+    if vendor.sharedQuote and vendor.quoteText then
+        parts[#parts + 1] = "Last observed on another character; reputation discount may differ"
+    end
     if vendor.observedAt then
         parts[#parts + 1] = "Observed " .. (date and date("%Y-%m-%d", vendor.observedAt) or tostring(vendor.observedAt))
         if vendor.stock then parts[#parts + 1] = vendor.stock == -1 and "Stock: unlimited when observed" or ("Stock observed: " .. vendor.stock) end
@@ -118,7 +121,8 @@ function VIC:BrowserOfferText(vendor, price)
 end
 
 local function OfferPrice(self, vendor, reference)
-    return self:FormatOfferPrice(vendor.copper, vendor.quantity ~= 1 and vendor.quantity or nil, self.FormatCoinIcons)
+    local observed = self:FormatOfferPrice(vendor.copper, vendor.quantity ~= 1 and vendor.quantity or nil, self.FormatCoinIcons)
+    return observed and (observed .. (vendor.sharedQuote and " (obs.)" or ""))
         or (vendor.alternateCost and "Alternate cost")
         or self:FormatCoinIcons(reference)
         or "—"

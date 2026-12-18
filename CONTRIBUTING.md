@@ -75,13 +75,14 @@ an in-game controller check.
 `GetItemVendors(itemID, filters)`. Optional filters select `source` (`personal` or
 `bundled`; omitted means both) and `allFactions`; existing tooltip callers retain
 their behavior. Browser zone filtering follows offer resolution. Do not bypass
-freshness or character-specific quote checks. Search indexes are transient; item
+freshness, observed-price qualification, or character-specific access checks.
+Search indexes are transient; item
 names resolve in batches of at most 40 every 50 ms from guarded client APIs,
 prioritizing visible items. Retry unresolved requests after five seconds and refresh
 on successful item-data events, including artwork-only completions. Name batches
 update both session indexes in place rather than rebuilding vendor evidence. Merchant scans refresh
 an open browser; reopening and periodic visible refreshes recheck freshness.
-Keep observed copper and purchase eligibility independent. A fresh same-character
+Keep observed copper and purchase eligibility independent. A fresh recorded
 coin price with a known quantity can be shown even when the slot was unavailable
 to buy. Access and cheapest-price comparisons require their own evidence.
 
@@ -99,7 +100,7 @@ production TOCs. WoWLua preserves package-relative asset paths and uses its
 `X-VIC-Media-Folder` TOC field to resolve the same assets in development builds.
 
 Run `lua tests/browser_smoke.lua` for synthetic cross-link navigation, filtering,
-name loading, expiry, quote privacy and waypoint ownership checks. In each supported
+name loading, expiry, shared-price labelling, access isolation, and waypoint ownership. In each supported
 client, also inspect layout at common UI scales, long/localized names, item hover,
 search/paging, live merchant refresh, and map/coordinate fallback behavior. Verify closing the browser, replacing destinations, and preserving user waypoints.
 
@@ -131,7 +132,7 @@ saving source edits to rebuild the addon.
 
 The account replay uses anonymized saved observations and an item catalog in
 `tests/profiles/account-replay.json`. The replay mock pins the observations to the
-capture date. The fixture exercises the browser and quote privacy using historical
+capture date. The fixture exercises browser rendering, shared-price labels, and access isolation using historical
 observations. Keep private SavedVariables and account files outside the tracked fixture.
 
 Select **WoWLua: My SavedVariables** to open the browser on login with a local
@@ -186,7 +187,8 @@ using guarded modern APIs or legacy fallbacks. Pending links retry only for the
 same merchant session. Missing/filtered slots never prove an inventory removal.
 Check unit GUIDs and names for secret values before parsing, comparing, or storing
 them. A restricted GUID skips the scan. Require a readable player GUID to show
-character-specific quotes or access from saved observations.
+current-character access from saved observations. Shared quotes remain readable
+without a readable current GUID, but must be labelled as observed.
 The latest offer per NPC/item/character is saved under the versioned
 `VendorItemCheckDB.observations` subtree; existing flat settings remain compatible.
 Unknown future observation schemas are preserved and recording stays unavailable.
@@ -194,11 +196,14 @@ Unknown future observation schemas are preserved and recording stays unavailable
 Recording is on by default on Forever and stops when the recording setting is disabled. Indexes are rebuilt and stale observations pruned at
 startup, login and merchant opening. Personal records expire after 30 days; no
 current clock means no personal evidence is used. Character GUIDs stay local.
-Other characters can see observed inventory, but never inherit a personal price or
-an access guarantee. Merchant quotes retain quantity, stock, alternate costs,
+Other characters can see inventory and recorded coin quotes. Prefer a fresh quote
+from the current character, otherwise use the latest fresh quote and set
+`sharedQuote` so browser and tooltip amounts are labelled as observed. Do not
+reverse a quote into a base price or assume the current reputation discount.
+Purchase access and discount-based cheapest-price badges remain character-specific. Merchant quotes retain quantity, stock, alternate costs,
 discount context when exposed, and the exact observed build. Unknown price context
 is never promoted to a standard buy price. A newer personal offer supersedes an
-overlapping older bundled offer for the observing character.
+overlapping older bundled offer.
 
 External source: [Everloot public corpus](https://everloot.app/docs/api), filtered to `vendor`
 and `npc_sighting`. This is a community observation feed, not Blizzard's vendor
@@ -355,7 +360,7 @@ are not pooled, because cross-source identities cannot be established automatica
 Prices and quantities remain reported quote evidence, not a generally applicable
 purchase price. A matching amount from three players does not establish that a
 different character gets the same discount or access. Bundled prices stay hidden;
-the observing character's own local quotes remain available.
+local recorded quotes are shared across characters with observed-price labels.
 
 The builder reads accepted contributions automatically, includes a review-index
 checksum and source attribution, and selects newer qualifying offers without
@@ -396,8 +401,8 @@ build, interface and dataset date when performing these checks on each client:
   faction access and approximate locations are labelled accurately.
 - Confirm Forever never shows Classic-only vendors or ambiguous prices. Check
   personal quotes against merchant purchase quantities, alternate costs, reputation
-  discounts and vendor-specific differences. Switch characters and confirm quotes
-  do not transfer. Disable recording and confirm existing observations survive.
+  discounts and vendor-specific differences. Switch characters and confirm recorded
+  prices remain visible with observed labels while access and cheapest badges do not transfer. Disable recording and confirm existing observations survive.
 - Verify Classic faction filtering, price references and legacy tooltip hooks.
 
 Live source availability alone does not verify in-game behavior. Populated Forever

@@ -8,7 +8,7 @@ Vendor Item Check is a lightweight, zero-dependency addon for **World of Warcraf
 - **Hold to Expand**: Hold `Alt` or your configured keyboard modifier to show vendor names, zones and coordinates. On Forever, a controller trigger or shoulder button can also expand the item tooltip. Release to collapse without re-hovering.
 - **Faction Filtering**: Filters known faction restrictions. The browser labels trusted and unknown access separately.
 - **Closest Vendor Priority**: Sorts vendors in your current zone and nearest coordinates to the top of the list.
-- **Vendor Purchase Price**: Displays historical reference prices on Classic Era and observed quotes from your own Forever merchant visits, including purchase quantities.
+- **Vendor Purchase Price**: Displays historical reference prices on Classic Era and observed quotes from Forever merchant visits across your characters, including purchase quantities.
 - **Configurable Limit**: Caps long vendor lists for ubiquitous items (e.g. Refreshing Spring Water, Mild Spices) and displays a clean `+N more` counter.
 - **Zero Dependencies**: Includes separate bundled datasets for each client. Classic Era has 1,931 items and 956 vendors; Forever includes only corroborated observations from the live game.
 
@@ -115,9 +115,13 @@ remain searchable by ID. They update when the client supplies the name.
 Prices and stock have separate fields. Stock shows a limited count, **∞** for unlimited,
 **Sold out**, or **?** when unknown. Hover a seller row for the observation date,
 access, approximate coordinates, and purchase quantity. Classic Era coin amounts are
-reference prices. Forever shows your character's recorded coin prices and uses a dash
-when a price cannot be verified. Open the merchant with learning enabled to record a price
-for your character. Prices and stock reflect past observations, and Forever personal
+reference prices. Forever shares recorded coin prices across your characters. Your own
+recorded quote is preferred; otherwise the latest fresh quote is marked **(obs.)** in
+the browser and **(observed)** in tooltips. Reputation discounts may differ for your
+current character; these amounts are not converted into an assumed base price.
+A dash means no usable coin quote is recorded; alternate-cost offers are labelled
+separately. Open the merchant with learning enabled to update the recorded price.
+Prices and stock reflect past observations, and Forever personal
 observations expire after 30 days.
 
 Select **Set Waypoint** when a vendor has fresh coordinates and your client supports native waypoints. **Remove Waypoint** clears only the matching point created by Vendor Item Check. Closing the browser leaves it in place.
@@ -156,7 +160,7 @@ Options configurable in the settings panel:
 - **Max Vendors**: Set the number of vendors shown (1–10).
 - **Closest First**: Sort vendors in your current zone to the top.
 - **Show Coordinates**: Display `(x, y)` map coordinates.
-- **Show Purchase Price**: Display Classic Era reference prices and personal Forever quotes.
+- **Show Purchase Price**: Display Classic Era reference prices and Forever quotes shared across your characters.
 - **Show Faction Tag**: Display `[Alliance]`, `[Horde]`, or `[Neutral]` tags.
 
 Open `/vic settings` and select a modifier from its menu. Keyboard and

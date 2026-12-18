@@ -250,7 +250,7 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
                 local location = chosen.location or {}
                 local discount = sameCharacter and chosen.discount
                 if not Number(discount, 0.000001) or discount > 1 then discount = nil end
-                local copper = sameCharacter and ObservedCopper(chosen) or nil
+                local copper = ObservedCopper(chosen)
                 local vendor = {
                     id = vendorId, name = chosen.vendorName or ("Vendor " .. vendorId),
                     zone = location.zone or "Location unknown", mapID = location.mapId,
@@ -260,9 +260,10 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
                     accessObserved = sameCharacter and chosen.canPurchase == true,
                     quantity = chosen.quantity,
                     copper = copper,
+                    sharedQuote = not sameCharacter,
                     discount = discount,
                     quoteText = self:FormatOfferPrice(copper, chosen.quantity, self.FormatMoney),
-                    alternateCost = sameCharacter and chosen.hasExtendedCost == true,
+                    alternateCost = chosen.hasExtendedCost == true,
                 }
                 if existing then info.vendors[byID[vendorId]] = vendor
                 else info.vendors[#info.vendors + 1] = vendor end

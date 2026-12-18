@@ -130,7 +130,8 @@ local function TooltipPrice(self, vendor, reference, showEach)
     if reference ~= nil then return self:FormatCoinIcons(reference) .. " (reference)" end
     local quantity = vendor.quantity
     if quantity == 1 and not showEach then quantity = nil end
-    return self:FormatOfferPrice(vendor.copper, quantity, self.FormatCoinIcons)
+    local price = self:FormatOfferPrice(vendor.copper, quantity, self.FormatCoinIcons)
+    return price and (price .. (vendor.sharedQuote and " (observed)" or ""))
 end
 
 local function CollapsedPrice(self, info)
@@ -138,7 +139,7 @@ local function CollapsedPrice(self, info)
     local best, context, comparable, different
     local count = 0
     for _, vendor in ipairs(info.vendors) do
-        if vendor.copper and vendor.accessObserved and vendor.stock ~= 0 then
+        if vendor.copper and (vendor.accessObserved or vendor.sharedQuote) and vendor.stock ~= 0 then
             count = count + 1
             if not best then
                 best, context, comparable = vendor, vendor.discount, vendor.discount ~= nil

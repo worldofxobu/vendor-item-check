@@ -29,7 +29,7 @@ local function offer(item: number, vendor: number): any
     error("Observed vendor is absent")
 end
 
-@test("loads all saved Forever observations and preserves quote privacy")
+@test("loads all saved Forever observations and shares observed prices without transferring access")
 local function counts()
     local addon = vic()
     assert(addon.client == "forever", "Forever did not initialize")
@@ -48,7 +48,7 @@ local function counts()
     assert(alt.copper == 20 and alt.quantity == 5 and alt.quoteText, "the other saved character lost its own quote")
     mock.setPlayer({ guid = "Player-1-00000004" })
     local outsider = offer(3371, 1286)
-    assert(not outsider.quoteText and not outsider.copper and not outsider.accessObserved and outsider.personal, "quote or access leaked across characters")
+    assert(outsider.quoteText and outsider.copper and outsider.sharedQuote and not outsider.accessObserved and outsider.personal, "shared quote must not grant access")
     mock.setPlayer({ guid = "Player-1-00000001" })
 end
 
@@ -92,7 +92,7 @@ local function accurateSlugs()
     assert(panel.details[1].row.id == 11284 and panel.details[1].offer:GetText():find(" / 200", 1, true), "inventory row lost its batch price")
     mock.setPlayer({ guid = "Player-1-00000004" })
     local foreign = offer(11284, 1285)
-    assert(not foreign.copper and not foreign.quoteText and not foreign.accessObserved, "price leaked to another character")
+    assert(foreign.copper == 900 and foreign.quoteText and foreign.sharedQuote and not foreign.accessObserved, "shared batch price must retain its observed amount without granting access")
     mock.setPlayer({ guid = "Player-1-00000001" })
     selectRow("items", "11284", 11284)
     mock.hover(nil)

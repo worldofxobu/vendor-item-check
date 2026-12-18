@@ -170,7 +170,7 @@ local function secretMerchantIdentity()
     event(frame, "MERCHANT_SHOW")
     assert(offers[key] == previous, "a restricted player must not create observations")
     local vendor = vic:GetItemVendors(trackedItem).vendors[1]
-    assert(vendor.personal and not vendor.copper and not vendor.accessObserved, "inventory stays visible without private quotes")
+    assert(vendor.personal and vendor.copper and vendor.sharedQuote and not vendor.accessObserved, "shared prices must not imply access when player identity is restricted")
 
     restrictedUnit = ""
     local unitName = UnitName

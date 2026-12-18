@@ -128,11 +128,36 @@ delayed = {}
 Event("MERCHANT_SHOW")
 assert(VIC:GetItemVendors(100002).totalCount == 2)
 
--- Quotes and observed access do not transfer to other characters.
+-- Recorded prices are shared; observed access stays with the observing character.
 character = "Player-1-OTHERPRIVATECHARACTER"
 info = VIC:GetItemVendors(100002)
 assert(info.observedPriceText == nil and not info.vendors[1].accessObserved)
-assert(info.vendors[1].personal)
+assert(info.vendors[1].personal and info.vendors[1].quoteText and info.vendors[1].sharedQuote)
+
+-- Shared quotes preserve zero and batch prices, but never turn alternate costs into gold.
+local savedIndex = VIC.personalIndex
+local sharedRecord = { observedAt = now, vendorName = "Shared vendor", quantity = 2,
+    priceCopper = 0, hasExtendedCost = false, canPurchase = true, stock = -1, discount = 0.9 }
+VIC.personalIndex = { [100008] = { [100009] = { ["another-character"] = sharedRecord } } }
+local shared = VIC:GetItemVendors(100008)
+assert(shared.vendors[1].copper == 0 and shared.vendors[1].sharedQuote)
+assert(not shared.vendors[1].accessObserved and not shared.vendors[1].discount)
+sharedRecord.priceCopper = 3
+shared = VIC:GetItemVendors(100008)
+assert(shared.vendors[1].quoteText:find(" / 2", 1, true))
+for _, expanded in ipairs({ false, true }) do
+    tip.lines = {}
+    VIC:AddVendorSection(tip, 100008, shared, expanded)
+    local labelled = false
+    for _, line in ipairs(tip.lines) do
+        labelled = labelled or ((line.left or "") .. (line.right or "")):find("(observed)", 1, true)
+    end
+    assert(labelled, "Shared prices must be labelled in collapsed and expanded tooltips")
+end
+sharedRecord.hasExtendedCost = true
+shared = VIC:GetItemVendors(100008)
+assert(shared.vendors[1].alternateCost and not shared.vendors[1].copper)
+VIC.personalIndex = savedIndex
 
 -- Recording off and addon off both stop collection; old observations remain readable.
 SlashCmdList.VENDORITEMCHECK("recording off")
