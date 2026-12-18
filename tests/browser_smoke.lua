@@ -103,6 +103,14 @@ assert(panel.list[1].icon.visible)
 assert(panel.list[1].nameLabel.maxLines == 1 and panel.list[1].nameLabel.wordWrap == false)
 assert(panel.details[1].location.maxLines == 1 and panel.details[1].offer.maxLines == 1)
 assert(not panel.detailsScroll:IsVisible(), "A short seller list does not need a scrollbar")
+local savedItemAPI = C_Item
+C_Item = { GetItemIconByID = function(id) return id == 10 and 132891 or nil end }
+VIC:RefreshBrowser()
+assert(panel.list[1].icon.path == 132891, "Available artwork must display before the item name loads")
+assert(not panel.list[1].question.visible, "An available icon must not be covered by a question mark")
+panel.list[1].scripts.OnClick(panel.list[1])
+assert(panel.itemIcon.path == 132891 and not panel.itemQuestion.visible, "Header artwork must not have a question overlay")
+C_Item = savedItemAPI
 function GetItemInfo(id) if id == 10 then return "Test Reagent" end end
 panel.scripts.OnUpdate(panel, 0.3)
 assert(VIC:BrowserItemName(10) == "Test Reagent")

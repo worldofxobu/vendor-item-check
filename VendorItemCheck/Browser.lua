@@ -313,12 +313,12 @@ local function ItemArt(icon, border, id, unnamed)
     if not icon then return end
     local info = C_Item and C_Item.GetItemInfo or GetItemInfo
     local ok, _, _, quality, _, _, _, _, _, _, texture
-    if info and not unnamed then ok, _, _, quality, _, _, _, _, _, _, texture = pcall(info, id) end
-    if not texture and not unnamed then
+    if info then ok, _, _, quality, _, _, _, _, _, _, texture = pcall(info, id) end
+    if not texture then
         local getIcon = C_Item and C_Item.GetItemIconByID or GetItemIcon
         if getIcon then local success, asset = pcall(getIcon, id); if success then texture = asset end end
     end
-    if unnamed and icon.SetColorTexture then icon:SetColorTexture(0.067, 0.082, 0.098, 1)
+    if unnamed and not texture and icon.SetColorTexture then icon:SetColorTexture(0.067, 0.082, 0.098, 1)
     else icon:SetTexture(texture or "Interface\\Icons\\INV_Misc_QuestionMark") end
     local qualityColor = ok and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
     if border then
@@ -327,7 +327,7 @@ local function ItemArt(icon, border, id, unnamed)
     end
     icon:Show()
     if border then border:Show() end
-    return qualityColor and quality ~= 1 and qualityColor.hex
+    return qualityColor and quality ~= 1 and qualityColor.hex, texture ~= nil
 end
 
 local function SetWaypointButton(self, button, vendor)
@@ -420,7 +420,7 @@ function VIC:RefreshBrowser(rebuild)
             button.subtitle:SetWidth(listWidth - 48)
             local checked = panel.selected == row.id
             SetSelected(button, checked)
-            local quality
+            local quality, hasArt
             local unknown = not inventory and not (self.browserNames and self.browserNames[row.id])
             if inventory then
                 self:BrowserIconAsset(button.icon, "Shop")
@@ -433,7 +433,7 @@ function VIC:RefreshBrowser(rebuild)
                     button.icon:SetSize(25, 25)
                     Move(button.icon, 8, 5)
                 end
-                quality = ItemArt(button.icon, button.iconBorder, row.id, unknown)
+                quality, hasArt = ItemArt(button.icon, button.iconBorder, row.id, unknown)
             end
             if button.iconBorder then Show(button.iconBorder, not inventory) end
             if button.vendorRing then
@@ -441,7 +441,7 @@ function VIC:RefreshBrowser(rebuild)
                 if button.vendorRing.SetVertexColor then button.vendorRing:SetVertexColor(unpack(color)) end
                 Show(button.vendorRing, inventory)
             end
-            Show(button.question, unknown)
+            Show(button.question, unknown and not hasArt)
             local color = checked and "|cffffd100" or quality or (not inventory and row.name == "Item #" .. row.id and "|cffa8a195")
             button.nameLabel:SetText(color and color .. row.name .. "|r" or row.name)
             local subtitle = inventory and (row.vendor.locationExpired and "Location unverified"
@@ -493,7 +493,7 @@ function VIC:RefreshBrowser(rebuild)
     local expiredLocation = panel.destination and panel.destination.locationExpired
     if selected then
         local title = selected.name
-        local quality
+        local quality, hasArt
         if inventory then
             if panel.itemIcon then
                 self:BrowserIconAsset(panel.itemIcon, "Shop")
@@ -507,11 +507,11 @@ function VIC:RefreshBrowser(rebuild)
             end
         else
             if panel.itemIcon then panel.itemIcon:SetSize(37, 37); Move(panel.itemIcon, 7, 5) end
-            quality = ItemArt(panel.itemIcon, panel.itemIconBorder, selected.id, unnamed)
+            quality, hasArt = ItemArt(panel.itemIcon, panel.itemIconBorder, selected.id, unnamed)
         end
         if panel.itemIconBorder then Show(panel.itemIconBorder, not inventory) end
         if panel.portraitRing then Show(panel.portraitRing, inventory and not expiredLocation) end
-        Show(panel.itemQuestion, unnamed)
+        Show(panel.itemQuestion, unnamed and not hasArt)
         self:StyleBrowserText(panel.heading, inventory and 13 or 14, "bold", inventory and "gold" or "cream")
         panel.heading:SetText(quality and quality .. title .. "|r" or title)
         panel.description:SetText(inventory and (selected.vendor.locationExpired and "Last known location expired"
