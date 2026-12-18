@@ -160,6 +160,28 @@ panel.scripts.OnEvent(panel, "GET_ITEM_INFO_RECEIVED", 20, true)
 panel.filters = {}; VIC:RefreshBrowser(true)
 panel.scripts.OnUpdate(panel, 0.3)
 assert(VIC:BrowserItemName(20) == "Newly Cached")
+-- Unavailable data retries without an event, and name batches reuse vendor indexes.
+local savedInfo, savedBuild = GetItemInfo, VIC.BuildBrowserIndex
+local requests, builds = 0, 0
+VIC.browserNames[20] = nil
+panel.requested[20] = nil
+function GetItemInfo(id)
+    if id == 20 then requests = requests + 1; if requests == 1 then return nil end end
+    return savedInfo(id)
+end
+function VIC:BuildBrowserIndex(...)
+    builds = builds + 1
+    return savedBuild(self, ...)
+end
+panel.scripts.OnUpdate(panel, 0.05)
+assert(requests == 1)
+panel.scripts.OnUpdate(panel, 0.05)
+assert(requests == 1, "Pending requests must not flood the client")
+panel.scripts.OnUpdate(panel, 5)
+assert(VIC:BrowserItemName(20) == "Newly Cached", "Missing data must retry even without a completion event")
+assert(builds == 0, "Name loading must not rebuild the vendor evidence index")
+GetItemInfo, VIC.BuildBrowserIndex = savedInfo, savedBuild
+
 
 -- Compact drill-in returns to results, direct tracking preserves item selection.
 UIParent = { GetWidth = function() return 500 end, GetHeight = function() return 600 end }

@@ -76,7 +76,10 @@ an in-game controller check.
 `bundled`; omitted means both) and `allFactions`; existing tooltip callers retain
 their behavior. Browser zone filtering follows offer resolution. Do not bypass
 freshness or character-specific quote checks. Search indexes are transient; item
-names resolve in bounded batches from guarded client APIs. Merchant scans refresh
+names resolve in batches of at most 40 every 50 ms from guarded client APIs,
+prioritizing visible items. Retry unresolved requests after five seconds and refresh
+on successful item-data events, including artwork-only completions. Name batches
+update both session indexes in place rather than rebuilding vendor evidence. Merchant scans refresh
 an open browser; reopening and periodic visible refreshes recheck freshness.
 Keep observed copper and purchase eligibility independent. A fresh same-character
 coin price with a known quantity can be shown even when the slot was unavailable

@@ -1422,35 +1422,63 @@ function VIC:OpenBrowser(keepData)
         pcall(panel.RegisterEvent, panel, "USER_WAYPOINT_UPDATED")
         panel:SetScript("OnEvent", function(_, event, id, success)
             if event == "DISPLAY_SIZE_CHANGED" or event == "USER_WAYPOINT_UPDATED" then Refresh()
-            elseif success and panel.requested then panel.requested[id] = nil end
+            elseif success and panel.index and panel.index.items[id] then
+                if panel.requested then panel.requested[id] = nil end
+                panel.itemDataChanged = true
+            end
         end)
-        local elapsed, freshnessElapsed = 0, 0
+        local elapsed, freshnessElapsed, requestClock = 0, 0, 0
         panel:SetScript("OnUpdate", function(_, delta)
             elapsed = elapsed + delta
             freshnessElapsed = freshnessElapsed + delta
+            requestClock = requestClock + delta
             if freshnessElapsed >= 30 then
                 freshnessElapsed = 0
                 self:RefreshBrowser(true)
             end
-            if elapsed < 0.2 then return end
+            if elapsed < 0.05 then return end
             elapsed = 0
-            local count, changed = 0, false
+            local count, changed = 0, panel.itemDataChanged
+            panel.itemDataChanged = nil
             panel.requested = panel.requested or {}
-            for id in pairs(panel.index and panel.index.items or {}) do
-                if not panel.requested[id] then
-                    local api = C_Item and C_Item.GetItemInfo or GetItemInfo
-                    local ok, name = false, nil
-                    if api then ok, name = pcall(api, id) end
-                    if ok and type(name) == "string" and self:BrowserItemName(id) ~= name then
-                        self.browserNames[id] = name
-                        changed = true
-                    end
-                    panel.requested[id] = true
-                    count = count + 1
-                    if count >= 20 then break end
+            local function Resolve(id)
+                if count >= 40 or not id or self.browserNames[id] then return end
+                local requested = panel.requested[id]
+                if requested and requestClock - requested < 5 then return end
+                panel.requested[id] = requestClock
+                count = count + 1
+                local api = C_Item and C_Item.GetItemInfo or GetItemInfo
+                local ok, name = false, nil
+                if api then ok, name = pcall(api, id) end
+                if ok and type(name) == "string" then
+                    self.browserNames[id] = name
+                    changed = true
+                elseif C_Item and C_Item.RequestLoadItemDataByID then
+                    pcall(C_Item.RequestLoadItemDataByID, id)
                 end
             end
-            if changed then self:RefreshBrowser(true) end
+            -- Request what the player is looking at before the rest of the catalogue.
+            if panel.tab == "items" then
+                Resolve(panel.selected)
+                for _, row in ipairs(panel.list) do if row:IsVisible() and row.row then Resolve(row.row.id) end end
+            else
+                for _, row in ipairs(panel.details) do if row:IsVisible() and row.row then Resolve(row.row.id) end end
+            end
+            for id in pairs(panel.index and panel.index.items or {}) do
+                if count >= 40 then break end
+                Resolve(id)
+            end
+            if changed then
+                -- Names do not change vendor evidence: update the existing indexes in place.
+                for _, index in ipairs({ panel.index, panel.otherIndex }) do
+                    for id, item in pairs(index.items) do item.name = self:BrowserItemName(id) end
+                    for _, vendor in pairs(index.vendors) do
+                        for _, item in ipairs(vendor.items) do item.name = self:BrowserItemName(item.id) end
+                        SortRows(vendor.items)
+                    end
+                end
+                self:RefreshBrowser()
+            end
         end)
     end
     if self.browserPanel.dataView and not keepData then

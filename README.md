@@ -94,7 +94,8 @@ is `Hold ALT or LT / L2 for locations`.
 ## Browse items and vendors
 
 Run `/vic browse`, or click **Browse** in settings, to open the
-browser. Item icons can appear before their names finish loading; unresolved names use the item ID.
+browser. Visible items load first while the rest of the catalogue loads in the background.
+Item icons can appear before their names finish loading; unresolved names use the item ID.
 Hold the left mouse button and drag the title bar or an empty area of the window to move it.
 
 The **Items** tab searches known items by name or item ID and lists their
