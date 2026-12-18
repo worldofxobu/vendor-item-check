@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Fixed browser rows intercepting scrollbar input and widened the invisible scrollbar grab area.
+
 - Share recorded Forever vendor prices across characters, labelling other-character quotes as observed while preserving purchase quantities, alternate-cost qualification, and character-specific access.
 - Sped up browser item loading by prioritizing visible items and reusing vendor indexes; retry missing data and refresh icons when item data arrives.
 - Fixed blank browser item icons when the client has artwork but the item name has not loaded.

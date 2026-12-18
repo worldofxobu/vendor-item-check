@@ -129,7 +129,7 @@ Select **Set Waypoint** when a vendor has fresh coordinates and your client supp
 Use **Data** in the browser or **Data & sharing** in settings to see coverage and open the status and contribution views. The tooltip toggle and merchant learning can be enabled separately.
 
 The browser's **Back** button restores your previous selection, searches, filters,
-and scroll positions after following an item or vendor link. Each tab remembers
+and scroll positions after following an item or vendor link. Drag the scrollbar thumb or use the mouse wheel to scroll long lists. Each tab remembers
 its own browsing state during the session. **Reset to default** in advanced filters
 keeps your search.
 

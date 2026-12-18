@@ -420,6 +420,7 @@ assuming a real item never gains independently corroborated Forever vendors.
 Browser navigation stores session-only snapshots of searches, filters, selections,
 and list offsets. Exercise explicit menu choices, Back after cross-links, tab
 restoration, wheel/slider bounds, direct seller tracking, and record expiry.
+Keep scrollbar input frames above list rows and provide a wider invisible hit area around the thin visible thumb.
 Check compact results/detail navigation and viewport fitting on both clients.
 Check the native AddOns settings panel at wide and narrow viewport widths. Keep the preview and footer clear of all input controls and check that the narrow layout scrolls. Settings reset must require a choice and preserve observations. Preview content is
 labelled example data; it must never enter the vendor index. Price qualification

@@ -21,7 +21,10 @@ function CreateFrame(...)
     end
     function frame:SetEnabled(value) self.enabled = value end
     function frame:SetMovable() end
-    function frame:EnableMouse() end
+    function frame:EnableMouse(enabled) self.mouseEnabled = enabled end
+    function frame:SetHitRectInsets(...) self.hitInsets = { ... } end
+    function frame:GetFrameLevel() return self.frameLevel or 1 end
+    function frame:SetFrameLevel(level) self.frameLevel = level end
     function frame:RegisterForDrag(button) self.dragButton = button end
     function frame:StartMoving() self.moving = true end
     function frame:StopMovingOrSizing() self.moving = false end
@@ -209,6 +212,9 @@ end
 panel.search:SetText(""); panel.tab = "items"; panel.selected = nil
 VIC:RefreshBrowser(true)
 assert(#panel.rows == 26)
+assert(panel.resultsScroll.mouseEnabled and panel.detailsScroll.mouseEnabled)
+assert(panel.resultsScroll:GetFrameLevel() > panel.list[1]:GetFrameLevel(), "Rows must not intercept scrollbar input")
+assert(panel.resultsScroll.hitInsets[1] < 0, "The thin scrollbar needs a wider grab area")
 panel.list[1].scripts.OnMouseWheel(panel.list[1], -100)
 assert(panel.page == 20 and panel.resultsScroll.value == 20)
 panel.resultsScroll.scripts.OnValueChanged(panel.resultsScroll, 1)

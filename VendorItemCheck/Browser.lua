@@ -1386,6 +1386,11 @@ function VIC:OpenBrowser(keepData)
             local bar = CreateFrame("Slider", nil, parent)
             bar:SetPoint("TOPRIGHT", -1, -26)
             bar:SetSize(5, height)
+            bar:EnableMouse(true)
+            if bar.SetHitRectInsets then bar:SetHitRectInsets(-5, -3, 0, 0) end
+            if bar.SetFrameLevel and parent.GetFrameLevel then
+                bar:SetFrameLevel(parent:GetFrameLevel() + 5)
+            end
             if bar.SetOrientation then bar:SetOrientation("VERTICAL") end
             if bar.SetObeyStepOnDrag then bar:SetObeyStepOnDrag(true) end
             if bar.SetValueStep then bar:SetValueStep(1) end
