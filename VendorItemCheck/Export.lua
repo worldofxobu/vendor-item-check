@@ -56,7 +56,8 @@ local function PublicRecord(record)
         end
     end
     public.costs = Array(costs)
-    if record.location then
+    if record.location and (not record.location.observedAt or record.location.observedAt == record.observedAt) then
+        -- The public schema dates the entire row with observedAt.
         public.location = {}
         for _, key in ipairs({ "mapId", "x", "y", "approximate", "zone" }) do
             public.location[key] = PublicValue(record.location[key])

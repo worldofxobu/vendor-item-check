@@ -16,5 +16,6 @@
 
 - Display fresh local vendor prices directly across characters, preserving purchase quantities and alternate costs. Keep access and discount-based cheapest badges character-specific, and never infer a base price from an unknown discount.
 - Keep learned and corroborated Forever inventories discoverable regardless of age. Apply freshness to price, stock, purchase access, and waypoint evidence independently. Source omissions alone never remove a confirmed seller.
+- Merge overlapping Forever sellers without letting bundled inventory dates hide fresh local prices or incomplete scans erase usable coordinates. Preserve the original date of any location carried across visits.
 
 - After addon changes pass relevant checks, copy the updated addon files to `E:/World of Warcraft/_forever_/Interface/AddOns/VendorItemCheck` and verify the copied contents.

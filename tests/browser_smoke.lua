@@ -43,7 +43,7 @@ VIC.Items = { [10] = { v = { 1 }, offers = { [1] = {
 } } } }
 VIC.Vendors = { [1] = { "Bundled Vendor", "Zone", "?", 50, 60,
     mapID = 7, nameExpires = now + 100, locationExpires = now + 100 } }
-local record = { observedAt = now, vendorName = "Personal Vendor", location = { mapId = 7, zone = "Zone", x = 51, y = 61 },
+local record = { observedAt = now - 20, vendorName = "Personal Vendor", location = { mapId = 7, zone = "Zone", x = 51, y = 61 },
     quantity = 5, priceCopper = 20, canPurchase = true, hasExtendedCost = false, stock = 3 }
 VIC.personalIndex = { [10] = { [1] = { owner = record } }, [20] = { [2] = { other = record } } }
 local index = VIC:BuildBrowserIndex()

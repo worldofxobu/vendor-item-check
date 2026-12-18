@@ -22,6 +22,17 @@ local function Integer(value, minimum)
     return Number(value, minimum) and value % 1 == 0
 end
 
+local function ValidLocation(mapID, x, y)
+    return Integer(mapID, 1) and Number(x, 0) and Number(y, 0) and x > 0 and y > 0 and x <= 100 and y <= 100
+end
+
+local function LocationTime(record)
+    local location = record and record.location
+    if type(location) ~= "table" or not ValidLocation(location.mapId, location.x, location.y) then return nil end
+    local seenAt = location.observedAt or record.observedAt
+    if Integer(seenAt, 1) then return seenAt end
+end
+
 function VIC:ObservationNow()
     local now = Call(GetServerTime)
     if not Number(now, 1) then now = Call(time) end
@@ -120,6 +131,8 @@ function VIC:ScanMerchant()
         type(build) ~= "string" or not tonumber(interface) then return end
     local zone, x, y = Call(self.GetPlayerLocation, self)
     local mapID = C_Map and Call(C_Map.GetBestMapForUnit, "player")
+    local location = ValidLocation(mapID, x, y) and
+        { mapId = mapID, x = x, y = y, approximate = true, zone = zone, observedAt = now } or nil
     local testBuild = Call(IsTestBuild)
     local channel = testBuild == true and "test" or (testBuild == false and "live" or "unknown")
     local missing = false
@@ -138,14 +151,23 @@ function VIC:ScanMerchant()
                 costs = costs, costsComplete = costsComplete,
                 discount = Call(GetMerchantPriceDiscount, "npc"),
             }
-            if Number(mapID, 1) and Number(x, 0) and Number(y, 0) and x > 0 and y > 0 and x <= 100 and y <= 100 then
-                record.location = { mapId = mapID, x = x, y = y, approximate = true, zone = zone }
-            end
             local characters = self.observations.characters
             if type(characters[character]) ~= "table" or type(characters[character].offers) ~= "table" then
                 characters[character] = { offers = {} }
             end
-            characters[character].offers[vendorId .. ":" .. itemId] = record
+            local offers = characters[character].offers
+            local key = vendorId .. ":" .. itemId
+            record.location = location
+            if not record.location and type(offers[key]) == "table" then
+                local previous = offers[key]
+                local seenAt = LocationTime(previous)
+                if seenAt and seenAt <= now then
+                    local old = previous.location
+                    record.location = { mapId = old.mapId, x = old.x, y = old.y, approximate = old.approximate,
+                        zone = old.zone, observedAt = seenAt }
+                end
+            end
+            offers[key] = record
             self.personalIndex = self.personalIndex or {}
             self.personalIndex[itemId] = self.personalIndex[itemId] or {}
             self.personalIndex[itemId][vendorId] = self.personalIndex[itemId][vendorId] or {}
@@ -273,10 +295,14 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
     local byID = {}
     for i, vendor in ipairs(info.vendors) do byID[vendor.id] = i end
     for vendorId, characters in pairs(entries or {}) do
-        local latest, quote, sameCharacter
+        local latest, quote, sameCharacter, location, locationAt
         for owner, record in pairs(characters) do
             if not now or record.observedAt <= now then
                 if not latest or record.observedAt > latest.observedAt then latest = record end
+                local seenAt = LocationTime(record)
+                if seenAt and (not now or seenAt <= now) and (not locationAt or seenAt > locationAt) then
+                    location, locationAt = record.location, seenAt
+                end
             end
             if self:IsObservationFresh(record, now) then
                 local same = owner == character
@@ -286,37 +312,37 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
                 end
             end
         end
-        local chosen = quote or latest
-        if chosen and not (hiddenVendors and hiddenVendors[vendorId]) then
-            local existing = byID[vendorId] and info.vendors[byID[vendorId]]
-            local bundledAt = existing and existing.offer and existing.offer.lastSeenEpoch or 0
-            if not existing or chosen.observedAt >= bundledAt then
-                local location = quote and quote.location or {}
-                local discount = quote and sameCharacter and quote.discount
-                if not Number(discount, 0.000001) or discount > 1 then discount = nil end
-                local copper = quote and ObservedCopper(quote)
-                local name = chosen.vendorName or existing and existing.name or ("Vendor " .. vendorId)
-                local locationExpires = chosen.location and chosen.observedAt + MAX_AGE or nil
-                local vendor = {
-                    id = vendorId, name = name,
-                    zone = location.zone or "Location unknown", mapID = location.mapId,
-                    x = location.x or 0, y = location.y or 0, approximate = true, faction = existing and existing.faction or "?",
-                    personal = true, source = "personal", observedAt = chosen.observedAt, stock = quote and quote.stock,
-                    locationExpires = locationExpires,
-                    locationExpired = locationExpires and not quote,
-                    accessObserved = quote ~= nil and sameCharacter and quote.canPurchase == true,
-                    quantity = quote and quote.quantity,
-                    copper = copper,
-                    sharedQuote = quote ~= nil and not sameCharacter,
-                    discount = discount,
-                    quoteText = self:FormatOfferPrice(copper, quote and quote.quantity, self.FormatMoney),
-                    alternateCost = quote ~= nil and quote.hasExtendedCost == true,
-                    observedCopper = quote and quote.priceCopper,
-                    costs = quote and quote.costs,
-                    costsComplete = quote and quote.costsComplete,
-                }
-                if existing then info.vendors[byID[vendorId]] = vendor
-                else info.vendors[#info.vendors + 1] = vendor end
+        if latest and not (hiddenVendors and hiddenVendors[vendorId]) then
+            local position = byID[vendorId] or #info.vendors + 1
+            local vendor = info.vendors[position] or { id = vendorId, zone = "Location unknown", x = 0, y = 0, faction = "?" }
+            info.vendors[position] = vendor
+            vendor.name = latest.vendorName or vendor.name or ("Vendor " .. vendorId)
+            vendor.personal, vendor.source = true, "personal"
+            vendor.observedAt = (quote or latest).observedAt
+
+            -- Inventory timestamps do not determine which coordinates are still usable.
+            local expires = locationAt and locationAt + MAX_AGE
+            local hasLocation = ValidLocation(vendor.mapID, vendor.x, vendor.y)
+            if expires and (expires >= (vendor.locationExpires or 0) or now and now <= expires and not hasLocation) then
+                vendor.locationExpires = expires
+                vendor.locationExpired = not now or now > expires
+                if not vendor.locationExpired then
+                    vendor.zone = location.zone or (vendor.mapID == location.mapId and vendor.zone) or "Location unknown"
+                    vendor.mapID, vendor.x, vendor.y = location.mapId, location.x, location.y
+                    vendor.approximate = true
+                end
+            end
+
+            if quote then
+                local discount = sameCharacter and quote.discount
+                if Number(discount, 0.000001) and discount <= 1 then vendor.discount = discount end
+                vendor.stock, vendor.quantity = quote.stock, quote.quantity
+                vendor.accessObserved = sameCharacter and quote.canPurchase == true
+                vendor.copper = ObservedCopper(quote)
+                vendor.sharedQuote = not sameCharacter
+                vendor.quoteText = self:FormatOfferPrice(vendor.copper, quote.quantity, self.FormatMoney)
+                vendor.alternateCost = quote.hasExtendedCost == true
+                vendor.observedCopper, vendor.costs, vendor.costsComplete = quote.priceCopper, quote.costs, quote.costsComplete
             end
         end
     end

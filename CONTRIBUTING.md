@@ -85,6 +85,10 @@ an open browser; reopening and periodic visible refreshes recheck freshness.
 Keep observed copper and purchase eligibility independent. A fresh recorded
 coin price with a known quantity can be shown even when the slot was unavailable
 to buy. Access and cheapest-price comparisons require their own evidence.
+When both sources are enabled, merge each seller once. Keep fresh personal
+prices regardless of the bundled inventory date. Select coordinates on their
+own freshness and prefer the evidence that remains valid longer. The
+Personal and Bundled filters each use their selected source.
 
 `Tracking.lua` keeps session-only ownership of the native waypoint. Native waypoints require a
 recorded map ID and guarded waypoint APIs; zone strings must never be guessed into
@@ -211,9 +215,12 @@ name return when no link is supplied. Keep optional cost names/icons local.
 Render costs as totals per purchase stack; retain any additional coin amount and
 mark incomplete requirements as unknown. Never compare extended costs as coin-only
 prices. Exports omit named-only costs without stable IDs and mark the public cost
-list incomplete; the existing export schema remains unchanged. Unknown price context
-is never promoted to a standard buy price. A newer personal offer supersedes an
-overlapping older bundled offer.
+list incomplete. Unknown price context is never promoted to a standard buy price.
+When a scan cannot read coordinates, carry the last location for that
+character/vendor/item forward with its original capture time in
+`location.observedAt`. Older saved locations use the offer's observation time.
+Contribution exports include coordinates only when they were captured with
+the offer because the public schema supplies one timestamp for the whole row.
 
 External source: [Everloot public corpus](https://everloot.app/docs/api), filtered to `vendor`
 and `npc_sighting`. This is a community observation feed, not Blizzard's vendor

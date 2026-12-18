@@ -68,18 +68,52 @@ for _, line in ipairs(tip.lines) do
 end
 assert(not observed and not access and quote)
 
--- Merge by evidence time without changing the bundled registry or duplicating vendors.
+-- A newer bundled offer and a mapless merchant update can each contribute independent evidence.
 local originalItems, originalVendors = VIC.Items, VIC.Vendors
+local mapAPI = C_Map
+local recordKey = "100001:100002"
+VIC.observations.characters[character].offers[recordKey].location = nil
 VIC.Items = { [100002] = { v = { 100001 }, offers = { [100001] = {
-    reporters = 3, expires = now + 100, lastSeenEpoch = now - 1,
+    reporters = 3, expires = now + 100, lastSeenEpoch = now + 1, observedCopper = 999,
 } } } }
-VIC.Vendors = { [100001] = { "Bundled Vendor", "Location unknown", "?", 0, 0, nameExpires = now + 100 } }
-assert(VIC:GetItemVendors(100002).vendors[1].personal)
+VIC.Vendors = { [100001] = { "Bundled Vendor", "Bundled Zone", "?", 30, 40, mapID = 7, approximate = true,
+    locationExpires = now + 100 } }
 now = now + 2
-VIC.Items[100002].offers[100001].lastSeenEpoch = now - 1
 info = VIC:GetItemVendors(100002)
-assert(info.totalCount == 1 and not info.vendors[1].personal and info.observedPriceText == nil)
+local merged = info.vendors[1]
+assert(info.totalCount == 1 and merged.copper == 20 and merged.quantity == 5 and merged.accessObserved,
+    "A newer bundled inventory record must preserve the merchant price")
+assert(merged.mapID == 7 and merged.x == 30 and merged.y == 40 and merged.zone == "Bundled Zone")
+assert(VIC:GetItemVendors(100002, { source = "bundled" }).vendors[1].copper == nil)
+assert(VIC:GetItemVendors(100002, { source = "personal" }).vendors[1].mapID == nil)
+C_Map = nil
+Event("MERCHANT_UPDATE")
+merged = VIC:GetItemVendors(100002).vendors[1]
+assert(merged.copper == 20 and merged.mapID == 7 and merged.x == 30 and not merged.locationExpired,
+    "A newer mapless scan must preserve fresh bundled coordinates")
+assert(VIC.Vendors[100001][1] == "Bundled Vendor" and VIC.Vendors[100001][4] == 30)
 VIC.Items, VIC.Vendors = originalItems, originalVendors
+
+-- Older saves dated locations by the offer. A mapless revisit carries that date forward.
+C_Map = mapAPI
+Event("MERCHANT_UPDATE")
+local capturedAt = now
+local firstLocation = VIC.observations.characters[character].offers[recordKey].location
+firstLocation.observedAt = nil
+now = now + 3
+local revisitAt = now
+C_Map = nil
+slots[1].price = 25
+Event("MERCHANT_UPDATE")
+VIC:RebuildPersonalIndex()
+local retained = VIC:GetItemVendors(100002).vendors[1]
+assert(retained.copper == 25 and retained.mapID == firstLocation.mapId and retained.x == firstLocation.x)
+assert(retained.locationExpires == capturedAt + 30 * 86400)
+assert(not assert(VIC:BuildContribution()):find('"location"', 1, true), "Exports cannot redate carried coordinates")
+now = capturedAt + 30 * 86400 + 1
+retained = VIC:GetItemVendors(100002).vendors[1]
+assert(retained.locationExpired and retained.mapID == nil and retained.copper == 25)
+now, C_Map = revisitAt, mapAPI
 
 -- Legacy API fallback and exact batch quotes, including zero-price offers.
 C_MerchantFrame = nil
@@ -203,12 +237,14 @@ VIC.settings.enabled = true
 
 -- Missing optional map/timer APIs: unknown location, event-driven retry fallback.
 C_Map, C_Timer = nil, nil
+slots[1].itemId = 100010
 slots[1].pending = true
 Event("MERCHANT_SHOW")
 assert(VIC.merchantFrame.scripts.OnUpdate)
 slots[1].pending = false
 VIC.merchantFrame.scripts.OnUpdate(VIC.merchantFrame, 1)
-assert(VIC:GetItemVendors(100007).vendors[1].x == 0)
+assert(VIC:GetItemVendors(100010).vendors[1].x == 0)
+slots[1].itemId = 100007
 local items, vendors = VIC:CountPersonalItems()
 assert(items > 0 and vendors == 2)
 now = now + 31 * 86400

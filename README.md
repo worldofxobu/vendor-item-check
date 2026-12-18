@@ -118,6 +118,9 @@ access, approximate coordinates, and purchase quantity. Classic Era coin amounts
 reference prices. Forever uses your current character's recent price when available,
 then the latest recent price from your other characters. The amount reflects the
 reputation discount at the visit that supplied the price.
+In **All records**, a seller can show a recent merchant price alongside its
+bundled location. A visit without readable coordinates preserves the last
+known location until the original coordinates age out.
 A dash means no usable coin quote is recorded. Alternate costs show required item
 tokens or currencies and their quantities, plus coins when needed. The displayed
 cost buys the whole purchase stack shown after `/`, rather than one item. Hover a

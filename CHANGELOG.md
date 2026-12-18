@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Open the browser with /vic and settings with /vic settings; restore item/vendor browsing context with Back. Simplify result labels and keep the browser on screen.
 
 ### Fixed
+- Keep recent Forever prices and valid locations when bundled and merchant records overlap. Merchant visits that cannot read coordinates preserve the last location's original date.
 - Skip Forever merchant scans when the merchant's or player's identity is restricted, preventing a Lua error.
 - Fixed a Forever startup error when creating the settings buttons for keyboard and controller modifiers.
 - Show recorded Forever coin prices for items such as Accurate Slugs even when the merchant marked the item as unpurchasable.
