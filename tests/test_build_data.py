@@ -92,20 +92,20 @@ class BuildDataTests(unittest.TestCase):
         offer = builder.compile_snapshot(snapshot(rows))["items"][100002]["offers"][100001]
         self.assertNotIn("observedCopper", offer)
 
-    def test_latest_merchant_snapshot_can_remove_item(self):
+    def test_partial_merchant_snapshot_keeps_positive_evidence(self):
         rows = records()
         newer = copy.deepcopy(rows[0])
         newer["capturedAt"] = "2026-11-05T02:00:00Z"
         newer["items"] = [{"itemId": 999, "priceCopper": 1}]
         rows.append(newer)
-        self.assertFalse(builder.compile_snapshot(snapshot(rows))["items"])
+        self.assertEqual(set(builder.compile_snapshot(snapshot(rows))["items"]), {100002})
 
-    def test_old_observations_expire(self):
+    def test_old_feed_records_do_not_establish_new_corroboration(self):
         saved = snapshot()
         saved["pages"][0]["response"]["dataAsOf"] = "2026-12-10T00:00:00Z"
         self.assertFalse(builder.compile_snapshot(saved)["items"])
 
-    def test_confirmation_expires_when_third_reporter_ages_out(self):
+    def test_record_keeps_the_original_recent_evidence_window(self):
         rows = records()
         rows[0]["capturedAt"] = "2026-11-04T23:30:00Z"
         rows[2]["capturedAt"] = "2026-11-05T01:30:00Z"
@@ -202,20 +202,38 @@ class BuildDataTests(unittest.TestCase):
             self.assertEqual(output.read_text(), "last known good")
             self.assertEqual(source.read_bytes(), original)
 
-    def test_empty_refresh_cannot_erase_populated_data(self):
+    def test_rolling_feed_cannot_remove_confirmed_inventory(self):
         with tempfile.TemporaryDirectory() as directory:
             source, output = Path(directory) / "source.json", Path(directory) / "Data.lua"
             source.write_bytes(builder.encode(snapshot()))
-            output.write_text(builder.render(builder.compile_snapshot(snapshot()), "original"))
+            checksum = hashlib.sha256(source.read_bytes()).hexdigest()
+            output.write_text(builder.render(builder.compile_snapshot(snapshot()), checksum))
             original_output, original_source = output.read_bytes(), source.read_bytes()
             argv = ["build_data", "--refresh", "--snapshot", str(source), "--output", str(output), "--contributions", str(empty_contributions(directory))]
             fresh_empty = snapshot([])
             fresh_empty["pages"][0]["response"]["dataAsOf"] = datetime.now(timezone.utc).isoformat()
             with patch.object(sys, "argv", argv), patch.object(builder, "download_snapshot", return_value=fresh_empty):
-                with self.assertRaisesRegex(ValueError, "empty a populated"):
-                    builder.main()
+                builder.main()
             self.assertEqual(output.read_bytes(), original_output)
             self.assertEqual(source.read_bytes(), original_source)
+
+            # Force a changed refresh so the retained record must survive a new snapshot and offline build.
+            fresh_rows = records()
+            for row in fresh_rows:
+                row["capturedAt"] = fresh_empty["pages"][0]["response"]["dataAsOf"]
+                if row["kind"] == "vendor":
+                    row["items"][0]["itemId"] = 100003
+            latest = snapshot(fresh_rows)
+            latest["pages"][0]["response"]["dataAsOf"] = fresh_rows[0]["capturedAt"]
+            with patch.object(sys, "argv", argv), patch.object(builder, "download_snapshot", return_value=latest):
+                builder.main()
+            persisted = json.loads(source.read_bytes())
+            data = builder.compile_sources(persisted, Path(argv[-1]))
+            self.assertEqual(set(data["items"]), {100002, 100003})
+            self.assertEqual(persisted["retainedInventory"][0]["sourceSHA256"], checksum)
+            old_offer = data["items"][100002]["offers"][100001]
+            self.assertEqual(old_offer["lastSeen"], "2026-11-05T01:00:00Z")
+            self.assertEqual(output.read_text(), builder.render(data, hashlib.sha256(source.read_bytes()).hexdigest()))
 
     def test_unchanged_refresh_does_not_create_metadata_only_changes(self):
         with tempfile.TemporaryDirectory() as directory:

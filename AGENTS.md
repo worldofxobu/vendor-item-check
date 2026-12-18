@@ -15,5 +15,6 @@
 - Keep credentials and tokens out of repository files, logs, and public documentation.
 
 - Share fresh local vendor quotes across characters with observed-price labels; preserve purchase quantities and alternate-cost qualification. Keep access and discount-based cheapest badges character-specific, and never infer a base price from an unknown discount.
+- Keep learned and corroborated Forever inventories discoverable regardless of age. Apply freshness to price, stock, purchase access, and waypoint evidence independently. Source omissions alone never remove a confirmed seller.
 
 - After addon changes pass relevant checks, copy the updated addon files to `E:/World of Warcraft/_forever_/Interface/AddOns/VendorItemCheck` and verify the copied contents.

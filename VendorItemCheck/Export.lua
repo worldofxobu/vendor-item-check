@@ -139,12 +139,12 @@ function VIC:RefreshDataView()
     local panel = self.exportPanel
     local view = self.browserPanel and self.browserPanel.dataView
     if not panel or not view then return end
-    local items, vendors, offers, latest = self:CountPersonalItems()
+    local items, vendors, offers, latest, eligibleOffers = self:CountPersonalItems()
     local bundledItems, bundledVendors = self:CountIndexedItems()
     local meta = self.dataMetadata or {}
     local revision = meta.dataAsOf or "Unavailable"
     local revisionDate = revision:match("^%d%d%d%d%-%d%d%-%d%d") or revision
-    local eligible = self.client == "forever" and offers > 0
+    local eligible = self.client == "forever" and eligibleOffers > 0
     for name, body in pairs(panel.views) do Show(body, name == view) end
     local crumbs = { overview = "Data & sharing", status = "Status details", contribute = "Contribute" }
     panel.breadcrumb:SetText(crumbs[view])
@@ -156,8 +156,7 @@ function VIC:RefreshDataView()
         panel.metrics[1].value:SetText(tostring(vendors))
         panel.metrics[2].value:SetText(tostring(items))
         panel.metrics[3].value:SetText(tostring(offers))
-        panel.retention:SetText(offers == 0 and "Bundled items are still available to browse while your collection is empty."
-            or "Personal observations are retained for 30 days.")
+        panel.retention:SetText("Vendor inventories stay listed. Price and stock observations age out after 30 days.")
         panel.directory.text:SetText(("Vendors   |cffffd100%d|r     Items   |cffffd100%d|r     Data updated   |cffffd100%s|r")
             :format(bundledVendors, bundledItems, revisionDate))
         panel.shareMessage:SetText(eligible and "Export observations manually. Nothing is uploaded for you."

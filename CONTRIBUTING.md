@@ -193,9 +193,11 @@ The latest offer per NPC/item/character is saved under the versioned
 `VendorItemCheckDB.observations` subtree; existing flat settings remain compatible.
 Unknown future observation schemas are preserved and recording stays unavailable.
 
-Recording is on by default on Forever and stops when the recording setting is disabled. Indexes are rebuilt and stale observations pruned at
-startup, login and merchant opening. Personal records expire after 30 days; no
-current clock means no personal evidence is used. Character GUIDs stay local.
+Recording is on by default on Forever and stops when the recording setting is disabled. Indexes are rebuilt at startup, login, and merchant opening. Keep the
+latest record per character, vendor, and item regardless of age. Only observations
+from the last 30 days supply local price, stock, purchase access, coordinates, or
+contribution exports. Without a clock, retain known inventory and withhold those
+details. Character GUIDs stay local.
 Other characters can see inventory and recorded coin quotes. Prefer a fresh quote
 from the current character, otherwise use the latest fresh quote and set
 `sharedQuote` so browser and tooltip amounts are labelled as observed. Do not
@@ -220,8 +222,8 @@ with the source snapshot, generated data, documentation, and installable package
 See `VendorItemCheck/DATA_LICENSE.md`.
 
 Require three distinct public install pseudonyms; repeated observations from one
-install do not count as corroboration. For merchant inventory, use the latest
-snapshot from each reporter for each NPC. Conflicting tied snapshots are withheld.
+install do not count as corroboration. For merchant inventory, use each reporter's
+latest positive evidence for each NPC/item pair. Conflicting tied evidence is withheld.
 Names and approximate map-coordinate cells require independent corroboration.
 Player-only positions never become vendor pins. NPC reaction does not establish
 Alliance/Horde/neutral accessibility. Missing fields remain unknown.
@@ -237,8 +239,9 @@ costs, or discount context. Corroborated raw price evidence stays on each vendor
 offer with `priceContext = "unknown"`; runtime must not display it as a unit price.
 Do not infer prices from sell prices, Classic data, or Informant on Forever.
 
-Offers, names and locations expire independently when fewer than three reporters
-remain within the 30-day window. Runtime checks use the client clock when available.
+Confirmed inventory and names have no runtime time limit. Location details age
+out when fewer than three reports remain within the 30-day window. Runtime
+location checks use the client clock when available.
 Unknown items have no vendor section; absence is never proof that no vendor exists.
 
 ### Reproduce or refresh Forever data
@@ -273,8 +276,11 @@ never in snapshot URLs or generated data; redirects are rejected. Offline builds
 and checks need no key and reproduce both anonymous and authenticated snapshots.
 Keep the key out of shell history, source files and logs. A fresh
 network import must have a source date within two days. Failures before validation
-leave existing files untouched. A populated-to-empty refresh requires manual review;
-reproduce a separately reviewed snapshot offline if that removal is intentional.
+leave existing files untouched. If a complete new feed omits a previously
+confirmed offer, the next changed snapshot carries it in `retainedInventory`
+with its original observation date, reporter count, and source snapshot checksum
+and date. The original raw evidence remains in Git history. Review and correct
+the relevant source records explicitly when evidence warrants removing an offer.
 Unchanged vendor data leaves the existing snapshot and generated file unchanged.
 The existing generated file must still match its snapshot; reproduce it offline if
 the refresh reports a mismatch.
@@ -360,9 +366,9 @@ Compilation requires three independent reviewed contributors for each vendor/ite
 relation and separately for names, approximate locations and quote contexts.
 Repeat files and multiple installations assigned to one contributor count once.
 Tied conflicting observations are withheld. Missing items never prove removal.
-Records expire after 30 days, retaining the original observation dates. Reviewed
-contributions and Everloot must each qualify independently; their reporter counts
-are not pooled, because cross-source identities cannot be established automatically.
+Reviewed inventory stays eligible for compilation after 30 days, with its original
+observation dates. Reviewed contributions and Everloot qualify independently
+because cross-source identities cannot be established automatically.
 
 Prices and quantities remain reported quote evidence, not a generally applicable
 purchase price. A matching amount from three players does not establish that a

@@ -145,8 +145,7 @@ function VIC:GetItemVendors(itemID, filters)
         local rawVendor = self.Vendors and self.Vendors[vendorID]
         local offer = itemData.offers and itemData.offers[vendorID]
         if self.client == "forever" then
-            if not offer or not offer.expires or not offer.reporters or offer.reporters < 3 or
-                (not now or now > offer.expires) then
+            if not offer or not offer.reporters or offer.reporters < 3 then
                 rawVendor = nil
             end
         end
@@ -155,9 +154,7 @@ function VIC:GetItemVendors(itemID, filters)
             local vFac = rawVendor[3] or (self.client == "forever" and "?" or "N")
             if filters.allFactions or self:IsVendorFriendly(vFac, playerFaction) then
                 local locationValid = self.client ~= "forever" or
-                    (rawVendor.locationExpires and now <= rawVendor.locationExpires)
-                local nameValid = self.client ~= "forever" or
-                    (rawVendor.nameExpires and now <= rawVendor.nameExpires)
+                    (rawVendor.locationExpires and now and now <= rawVendor.locationExpires)
                 local zone = locationValid and rawVendor[2] or "Location unknown"
                 if locationValid and rawVendor.mapID and C_Map and C_Map.GetMapInfo then
                     local ok, info = pcall(C_Map.GetMapInfo, rawVendor.mapID)
@@ -167,7 +164,7 @@ function VIC:GetItemVendors(itemID, filters)
                 end
                 friendlyVendors[#friendlyVendors + 1] = {
                     id = vendorID,
-                    name = nameValid and rawVendor[1] or ("Vendor " .. vendorID),
+                    name = rawVendor[1] or ("Vendor " .. vendorID),
                     zone = zone,
                     faction = vFac,
                     x = locationValid and rawVendor[4] or 0.0,

@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Changed
+- Keep learned and bundled Forever vendors and items listed as observations age. Prices, stock, access, and waypoints still require recent evidence.
 - Replace cycling browser filters and expansion controls with explicit choice menus.
 - Expand sellers inline, open their inventory with **Vendor ›**, and restore the prior expanded seller when navigating back.
 - Match the approved browser layout, including the icon toolbar, seller prices and stock columns, inventory grid, and zone and advanced filters.
@@ -50,10 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Contextual controller expansion on Forever (LT by default), with separate remappable keyboard and controller modifiers, controller-only/off modes, and hints that follow the selected inputs.
 - Optional manual JSON exports of Forever observations, with explicit sharing terms and private character/account data excluded.
 - Reviewed community contributions in bundled data builds and weekly update PRs, requiring three independent contributors and retaining price context and source checksums.
-- Automatic local merchant recording on Forever, with dated observations, character-specific purchase quotes, exact batch quantities, recording controls, and 30-day expiry.
-- Forever vendor snapshot: 2 confirmed items and 2 vendors (source observations as of 2026-11-09T08:20:14.478Z).
+- Automatic local merchant recording on Forever, with dated observations, character-specific purchase quotes, exact batch quantities, recording controls, and a 30-day window for transaction details.
+- Forever vendor snapshot: 5 confirmed items and 2 vendors (source observations as of 2026-11-09T08:20:14.478Z).
 - Weekly review PRs for confirmed Forever vendor data, with automatic coverage documentation updates and checks before proposing changes.
-- Separate Forever dataset using corroborated live Everloot observations, with source metadata in `/vic status`, independent expiry, and explicit unknown access/location handling.
+- Separate Forever dataset using corroborated live Everloot observations, with source metadata in `/vic status`, independently dated location evidence, and explicit unknown access/location handling.
 - Reproducible offline Forever data builds and an explicit refresh command. The initial source snapshot has no qualifying vendor offers; unknown items receive no tooltip section.
 - Forever data attribution and clear coverage and price limitations. Ambiguous purchase prices are omitted.
 - Initial release of Vendor Item Check for WoW Classic Era and WoW Forever.

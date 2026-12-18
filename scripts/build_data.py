@@ -119,7 +119,7 @@ def consensus(values):
 
 
 def confirmation_expiry(dates):
-    # Confirmation ends when fewer than three independent reports remain fresh.
+    # End of the window in which at least three independent reports are recent.
     third_newest = sorted((timestamp(date) for date in dates), reverse=True)[MIN_REPORTERS - 1]
     return int((third_newest + timedelta(days=MAX_AGE_DAYS)).timestamp())
 
@@ -163,28 +163,34 @@ def compile_snapshot(snapshot):
         npc = record.get("vendorNpcId" if kind == "vendor" else "npcId")
         if not positive_int(npc):
             raise ValueError("Invalid NPC id")
-        key = kind, npc, reporter
-        if key not in latest or timestamp(latest[key]["capturedAt"]) < seen:
-            latest[key] = record
-        elif timestamp(latest[key]["capturedAt"]) == seen and latest[key] != record:
-            # Tied conflicting reports from one install provide no evidence.
-            latest[key] = {"kind": kind, "capturedAt": record["capturedAt"], "conflict": True}
-
-    offers, names, positions = defaultdict(list), defaultdict(list), defaultdict(list)
-    name_dates, position_dates = {}, {}
-    for (kind, npc, reporter), record in latest.items():
-        if record.get("conflict"):
-            continue
         if kind == "vendor":
             if not isinstance(record.get("items"), list) or not record["items"]:
                 raise ValueError("Malformed merchant inventory")
             seen_ids = set()
+            observations = {}
             for item in record["items"]:
                 iid, price = item.get("itemId"), item.get("priceCopper")
                 if not positive_int(iid) or type(price) is not int or price < 0 or iid in seen_ids:
                     raise ValueError("Invalid or duplicate merchant item/price")
                 seen_ids.add(iid)
-                offers[npc, iid].append((reporter, record["capturedAt"], price))
+                observations[iid] = {"capturedAt": record["capturedAt"], "priceCopper": price}
+        else:
+            observations = {None: record}
+        for iid, observation in observations.items():
+            key = kind, npc, reporter, iid
+            old = latest.get(key)
+            if old is None or timestamp(old["capturedAt"]) < seen:
+                latest[key] = observation
+            elif timestamp(old["capturedAt"]) == seen and old != observation:
+                latest[key] = {"capturedAt": record["capturedAt"], "conflict": True}
+
+    offers, names, positions = defaultdict(list), defaultdict(list), defaultdict(list)
+    name_dates, position_dates = {}, {}
+    for (kind, npc, reporter, iid), record in latest.items():
+        if record.get("conflict"):
+            continue
+        if kind == "vendor":
+            offers[npc, iid].append((reporter, record["capturedAt"], record["priceCopper"]))
         else:
             name = record.get("name")
             if isinstance(name, str) and name.strip() and len(name) <= 120:
@@ -269,21 +275,52 @@ def encode(snapshot):
     return (json.dumps(snapshot, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
 
 
+def retain_missing_inventory(previous, snapshot, dataset):
+    """Carry forward only validated Everloot offers missing from the new feed."""
+    old = compile_snapshot(previous)
+    history = {(row["itemId"], row["vendorId"]): row for row in previous.get("retainedInventory", [])}
+    digest = hashlib.sha256(encode(previous)).hexdigest()
+    for item, entry in old["items"].items():
+        for vendor, offer in entry["offers"].items():
+            history.setdefault((item, vendor), {
+                "itemId": item, "vendorId": vendor, "offer": offer, "vendor": old["vendors"][vendor],
+                "sourceAsOf": old["metadata"]["dataAsOf"], "sourceSHA256": digest,
+            })
+    retained = [row for (item, vendor), row in sorted(history.items())
+                if vendor not in dataset["items"].get(item, {}).get("offers", {})]
+    if retained:
+        snapshot["retainedInventory"] = retained
+
+
+def merge_retained_inventory(dataset, snapshot):
+    seen = set()
+    for row in snapshot.get("retainedInventory", []):
+        item, vendor, offer, info = row["itemId"], row["vendorId"], row["offer"], row["vendor"]
+        key = item, vendor
+        if not positive_int(item) or not positive_int(vendor) or key in seen:
+            raise ValueError("Invalid or duplicate retained Forever offer")
+        if (type(offer["reporters"]) is not int or offer["reporters"] < MIN_REPORTERS or
+            offer["priceContext"] != "unknown" or info["faction"] != "?" or
+            not re.fullmatch(r"[0-9a-f]{64}", row["sourceSHA256"]) or
+            not LAUNCH <= timestamp(offer["lastSeen"]) <= timestamp(row["sourceAsOf"])):
+            raise ValueError("Invalid retained Everloot evidence")
+        seen.add(key)
+        entry = dataset["items"].setdefault(item, {"v": [], "offers": {}})
+        entry["offers"].setdefault(vendor, offer)
+        entry["v"] = sorted(entry["offers"])
+        target = dataset["vendors"].setdefault(vendor, info.copy())
+        if info.get("nameExpires", 0) > target.get("nameExpires", 0):
+            target.update(name=info["name"], nameExpires=info["nameExpires"])
+        if info.get("locationExpires", 0) > target.get("locationExpires", 0):
+            for field in ("mapID", "x", "y", "approximate", "locationExpires"):
+                target[field] = info[field]
+
+
 def compile_sources(snapshot, contributions=None):
     from contributions import ROOT as contribution_root, merge_reviewed
-    dataset = merge_reviewed(compile_snapshot(snapshot), contributions or contribution_root)
-    as_of = timestamp(dataset["metadata"]["dataAsOf"]).timestamp()
-    referenced = set()
-    for item_id in list(dataset["items"]):
-        item = dataset["items"][item_id]
-        for vendor in list(item["offers"]):
-            if item["offers"][vendor]["expires"] < as_of:
-                del item["offers"][vendor]
-        item["v"] = sorted(item["offers"])
-        if not item["v"]: del dataset["items"][item_id]
-        referenced.update(item["v"])
-    dataset["vendors"] = {key: value for key, value in dataset["vendors"].items() if key in referenced}
-    return dataset
+    dataset = compile_snapshot(snapshot)
+    merge_retained_inventory(dataset, snapshot)
+    return merge_reviewed(dataset, contributions or contribution_root)
 
 
 def main():
@@ -296,15 +333,19 @@ def main():
     args = parser.parse_args()
     if args.refresh and args.check:
         parser.error("--refresh and --check are mutually exclusive")
-    old_snapshot = json.loads(args.snapshot.read_text()) if args.snapshot.exists() else None
+    old_snapshot = json.loads(args.snapshot.read_text(encoding="utf-8")) if args.snapshot.exists() else None
     old_dataset = compile_sources(old_snapshot, args.contributions) if old_snapshot else None
-    snapshot = download_snapshot() if args.refresh else json.loads(args.snapshot.read_text())
+    snapshot = download_snapshot() if args.refresh else old_snapshot
+    if snapshot is None:
+        raise ValueError("Local Forever source snapshot is missing")
+    if args.refresh and old_snapshot:
+        retain_missing_inventory(old_snapshot, snapshot, compile_snapshot(snapshot))
     dataset = compile_sources(snapshot, args.contributions)
     if args.refresh and datetime.now(timezone.utc) - timestamp(snapshot["pages"][0]["response"]["dataAsOf"]) > timedelta(days=2):
         raise ValueError("Source snapshot is over two days old; keeping previous output")
     content = encode(snapshot)
     generated = render(dataset, hashlib.sha256(content).hexdigest())
-    previous = args.output.read_text() if args.output.exists() else ""
+    previous = args.output.read_text(encoding="utf-8") if args.output.exists() else ""
     # A successful empty response must not silently erase a previously populated dataset.
     if args.refresh and not dataset["items"] and previous and '["offers"]' in previous:
         raise ValueError("Refresh would empty a populated database; manual review required")
@@ -329,7 +370,7 @@ def main():
         if args.refresh:
             args.snapshot.parent.mkdir(parents=True, exist_ok=True)
             args.snapshot.write_bytes(content)
-        args.output.write_text(generated)
+        args.output.write_text(generated, encoding="utf-8")
     print(f"Forever coverage: {len(dataset['items'])} items, {len(dataset['vendors'])} vendors; data as of {dataset['metadata']['dataAsOf']}")
     if not dataset["items"]:
         print("No corroborated bundled Forever offers. Personal merchant recording remains available.")

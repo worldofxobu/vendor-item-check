@@ -112,12 +112,12 @@ class ContributionTests(unittest.TestCase):
         document["schema"] = "vic.observations/999"
         with self.assertRaises(ValueError): contributions.validate_document(document)
 
-    def test_expired_contributions_do_not_remain_in_bundled_counts(self):
+    def test_reviewed_inventory_remains_after_observation_window(self):
         self.three()
         index = json.loads((self.root / "index.json").read_text())
         index["asOf"] = "2026-12-10T00:00:00Z"
         (self.root / "index.json").write_bytes(contributions.canonical(index))
-        self.assertFalse(self.compile()["items"])
+        self.assertEqual(set(self.compile()["items"]), {self.document["records"][0]["itemId"]})
 
     def test_import_command_requires_review_and_is_idempotent(self):
         document = copy.deepcopy(self.document)

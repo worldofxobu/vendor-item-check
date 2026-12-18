@@ -84,7 +84,9 @@ assert(waypoint == nil, "Remove addon-owned waypoint")
 VIC:TrackVendor(index.vendors[1].vendor)
 now = now + 31 * 86400
 assert(not VIC:CanMapVendor(index.vendors[1].vendor))
-assert(next(VIC:BuildBrowserIndex().items) == nil, "Expired offers disappear")
+local historical = VIC:BuildBrowserIndex()
+assert(historical.items[10] and historical.items[20], "Bundled and personal sellers remain discoverable")
+assert(not historical.vendors[2].items[1].vendor.quoteText and historical.vendors[2].items[1].vendor.stock == nil)
 now = 1800000000
 
 -- UI navigation, source filtering, search, and asynchronous item-name refresh.

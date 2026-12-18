@@ -81,4 +81,40 @@ VIC.Datasets.forever = { metadata = {
 },
     ["v"] = { 3934, 4554 },
 },
+    [1205] = {
+    ["offers"] = {
+    [3934] = {
+    ["expires"] = 1796546580,
+    ["lastSeen"] = "2026-11-08T23:27:16Z",
+    ["lastSeenEpoch"] = 1794180436,
+    ["priceContext"] = "unknown",
+    ["reporters"] = 3,
+},
+},
+    ["v"] = { 3934 },
+},
+    [1708] = {
+    ["offers"] = {
+    [3934] = {
+    ["expires"] = 1796546580,
+    ["lastSeen"] = "2026-11-08T23:27:16Z",
+    ["lastSeenEpoch"] = 1794180436,
+    ["priceContext"] = "unknown",
+    ["reporters"] = 3,
+},
+},
+    ["v"] = { 3934 },
+},
+    [4536] = {
+    ["offers"] = {
+    [3934] = {
+    ["expires"] = 1796546580,
+    ["lastSeen"] = "2026-11-08T23:27:16Z",
+    ["lastSeenEpoch"] = 1794180436,
+    ["priceContext"] = "unknown",
+    ["reporters"] = 3,
+},
+},
+    ["v"] = { 3934 },
+},
 } }

@@ -52,18 +52,16 @@ end
 
 function VIC:RebuildPersonalIndex()
     self.personalIndex = {}
-    local now = self:ObservationNow()
     if not self.observations then return end
     for character, data in pairs(self.observations.characters) do
         if type(data) == "table" and type(data.offers) == "table" then
-            for key, record in pairs(data.offers) do
-                if self:IsObservationFresh(record, now) and Number(record.itemId, 1) and Number(record.vendorId, 1) then
+            for _, record in pairs(data.offers) do
+                if type(record) == "table" and Integer(record.observedAt, 1) and
+                    Integer(record.itemId, 1) and Integer(record.vendorId, 1) then
                     local index = self.personalIndex
                     index[record.itemId] = index[record.itemId] or {}
                     index[record.itemId][record.vendorId] = index[record.itemId][record.vendorId] or {}
                     index[record.itemId][record.vendorId][character] = record
-                elseif now then
-                    data.offers[key] = nil
                 end
             end
         end
@@ -275,40 +273,47 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
     local byID = {}
     for i, vendor in ipairs(info.vendors) do byID[vendor.id] = i end
     for vendorId, characters in pairs(entries or {}) do
-        local chosen, sameCharacter
+        local latest, quote, sameCharacter
         for owner, record in pairs(characters) do
+            if not now or record.observedAt <= now then
+                if not latest or record.observedAt > latest.observedAt then latest = record end
+            end
             if self:IsObservationFresh(record, now) then
                 local same = owner == character
-                if not chosen or (same and not sameCharacter) or
-                    (same == sameCharacter and record.observedAt > chosen.observedAt) then
-                    chosen, sameCharacter = record, same
+                if not quote or (same and not sameCharacter) or
+                    (same == sameCharacter and record.observedAt > quote.observedAt) then
+                    quote, sameCharacter = record, same
                 end
             end
         end
+        local chosen = quote or latest
         if chosen and not (hiddenVendors and hiddenVendors[vendorId]) then
             local existing = byID[vendorId] and info.vendors[byID[vendorId]]
             local bundledAt = existing and existing.offer and existing.offer.lastSeenEpoch or 0
             if not existing or chosen.observedAt >= bundledAt then
-                local location = chosen.location or {}
-                local discount = sameCharacter and chosen.discount
+                local location = quote and quote.location or {}
+                local discount = quote and sameCharacter and quote.discount
                 if not Number(discount, 0.000001) or discount > 1 then discount = nil end
-                local copper = ObservedCopper(chosen)
+                local copper = quote and ObservedCopper(quote)
+                local name = chosen.vendorName or existing and existing.name or ("Vendor " .. vendorId)
+                local locationExpires = chosen.location and chosen.observedAt + MAX_AGE or nil
                 local vendor = {
-                    id = vendorId, name = chosen.vendorName or ("Vendor " .. vendorId),
+                    id = vendorId, name = name,
                     zone = location.zone or "Location unknown", mapID = location.mapId,
                     x = location.x or 0, y = location.y or 0, approximate = true, faction = existing and existing.faction or "?",
-                    personal = true, source = "personal", observedAt = chosen.observedAt, stock = chosen.stock,
-                    locationExpires = chosen.observedAt + 30 * 86400,
-                    accessObserved = sameCharacter and chosen.canPurchase == true,
-                    quantity = chosen.quantity,
+                    personal = true, source = "personal", observedAt = chosen.observedAt, stock = quote and quote.stock,
+                    locationExpires = locationExpires,
+                    locationExpired = locationExpires and not quote,
+                    accessObserved = quote ~= nil and sameCharacter and quote.canPurchase == true,
+                    quantity = quote and quote.quantity,
                     copper = copper,
-                    sharedQuote = not sameCharacter,
+                    sharedQuote = quote ~= nil and not sameCharacter,
                     discount = discount,
-                    quoteText = self:FormatOfferPrice(copper, chosen.quantity, self.FormatMoney),
-                    alternateCost = chosen.hasExtendedCost == true,
-                    observedCopper = chosen.priceCopper,
-                    costs = chosen.costs,
-                    costsComplete = chosen.costsComplete,
+                    quoteText = self:FormatOfferPrice(copper, quote and quote.quantity, self.FormatMoney),
+                    alternateCost = quote ~= nil and quote.hasExtendedCost == true,
+                    observedCopper = quote and quote.priceCopper,
+                    costs = quote and quote.costs,
+                    costsComplete = quote and quote.costsComplete,
                 }
                 if existing then info.vendors[byID[vendorId]] = vendor
                 else info.vendors[#info.vendors + 1] = vendor end
@@ -331,15 +336,16 @@ end
 
 function VIC:CountPersonalItems()
     local items, vendors = {}, {}
-    local offers, latest = 0, nil
+    local offers, eligible, latest = 0, 0, nil
     local now = self:ObservationNow()
     for itemID, entries in pairs(self.personalIndex or {}) do
         for vendorID, characters in pairs(entries) do
             for _, record in pairs(characters) do
-                if self:IsObservationFresh(record, now) then
+                if not now or record.observedAt <= now then
                     items[itemID], vendors[vendorID] = true, true
                     offers = offers + 1
                     latest = math.max(latest or 0, record.observedAt)
+                    if self:IsObservationFresh(record, now) then eligible = eligible + 1 end
                 end
             end
         end
@@ -347,5 +353,5 @@ function VIC:CountPersonalItems()
     local itemCount, vendorCount = 0, 0
     for _ in pairs(items) do itemCount = itemCount + 1 end
     for _ in pairs(vendors) do vendorCount = vendorCount + 1 end
-    return itemCount, vendorCount, offers, latest
+    return itemCount, vendorCount, offers, latest, eligible
 end

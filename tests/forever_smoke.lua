@@ -75,8 +75,8 @@ assert(not access and not credit and approximate)
 now = now + 6
 info = VIC:GetItemVendors(100002)
 assert(info.totalCount == 2, "Inventory confirmation remains current")
-assert(info.vendors[1].name == "Vendor 100001" and info.vendors[1].x == 0,
-    "Names and locations must expire independently of inventory")
+assert(info.vendors[1].name == "Confirmed Vendor" and info.vendors[1].x == 0,
+    "A confirmed name remains searchable when coordinates age out")
 
 -- Missing map API and unknown faction must be harmless and never invent data.
 C_Map = nil
@@ -87,9 +87,11 @@ info = VIC:GetItemVendors(100002)
 assert(info.vendors[1].zone == "Location unknown")
 assert(VIC:IsVendorFriendly("H", nil))
 now = now + 5
-assert(VIC:GetItemVendors(100002).totalCount == 0, "Expired observations must disappear")
+assert(VIC:GetItemVendors(100002).totalCount == 2, "Confirmed sellers survive the observation window")
+local indexedItems, indexedVendors = VIC:CountIndexedItems()
+assert(indexedItems == 1 and indexedVendors == 2)
 tip:SetHyperlink("item:100002:0:0:0")
-assert(tip:NumLines() == 0)
+assert(tip:NumLines() > 0)
 
 GetBuildInfo = nil
 VIC:SelectDataset()

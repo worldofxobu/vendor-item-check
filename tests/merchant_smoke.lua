@@ -211,7 +211,15 @@ local items, vendors = VIC:CountPersonalItems()
 assert(items > 0 and vendors == 2)
 now = now + 31 * 86400
 VIC:RebuildPersonalIndex()
-assert(VIC:CountPersonalItems() == 0 and VIC:GetItemVendors(100002) == nil)
+local keptItems, keptVendors, _, _, eligible = VIC:CountPersonalItems()
+assert(keptItems == items and keptVendors == vendors and eligible == 0)
+local lastSeen = VIC:GetItemVendors(100002).vendors[1]
+assert(lastSeen.name == "Observed Vendor" and not lastSeen.copper and not lastSeen.alternateCost and
+    lastSeen.stock == nil and not lastSeen.accessObserved and not lastSeen.discount,
+    "Old inventory stays listed without stale transaction details")
+assert(not VIC:BuildContribution(), "Old purchases are not eligible for a new export")
+Event("MERCHANT_SHOW")
+assert(VIC:GetItemVendors(100007).vendors[1].copper ~= nil, "Revisiting refreshes the quote")
 VendorItemCheckDB.observations = { schema = 999, characters = { future = true } }
 local fresh = {}
 assert(loadfile("VendorItemCheck/Core.lua"))("VendorItemCheck", fresh)

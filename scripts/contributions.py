@@ -150,15 +150,14 @@ def accept_file(source, root, identity, reference, confirm_live):
 
 
 def compile_reviewed(root, fallback_as_of):
-    from build_data import MAX_AGE_DAYS, MIN_REPORTERS, LAUNCH, timestamp, consensus, confirmation_expiry
+    from build_data import MIN_REPORTERS, LAUNCH, timestamp, consensus, confirmation_expiry
     index, documents = reviewed_documents(root)
     as_of = max(timestamp(fallback_as_of), timestamp(index["asOf"])) if index["files"] else timestamp(fallback_as_of)
-    cutoff = max(LAUNCH.timestamp(), as_of.timestamp() - MAX_AGE_DAYS * 86400)
     latest = {}
     for identity, document in documents:
         if document["exportedAt"] > as_of.timestamp(): raise ValueError("Export is newer than its review snapshot")
         for row in document["records"]:
-            if not cutoff <= row["observedAt"] <= as_of.timestamp(): continue
+            if not LAUNCH.timestamp() <= row["observedAt"] <= as_of.timestamp(): continue
             key = identity, row["vendorId"], row["itemId"]
             old = latest.get(key)
             if old is None or row["observedAt"] > old["observedAt"]:

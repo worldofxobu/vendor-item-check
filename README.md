@@ -16,19 +16,19 @@ Vendor Item Check is a lightweight, zero-dependency addon for **World of Warcraf
 
 On Forever, the addon automatically learns from merchants you visit. Open a merchant window, then hover an observed item anywhere to see who sold it. Hold your modifier for locations and qualified prices. Hover a seller row in the browser for its observation date. Recording stays local and is enabled by default. Turn it off with `/vic recording off` or **Learn from merchants I visit** in settings.
 
-Recording requires the game to expose both the merchant's and your character's identity. If your character's identity is restricted, saved inventory stays visible and personal prices and access are hidden.
+Recording requires the game to expose both the merchant's and your character's identity. If your character's identity is restricted, saved inventory and fresh observed quotes remain visible with unverified access.
 
-Your own observations are usable immediately and expire after 30 days. A recorded coin price can appear even when the merchant marked the item as unpurchasable. Prices and observed access apply only to the observing character and reflect the merchant visit. Non-integral per-item copper prices are shown as an exact batch cost. Offers with alternate or unknown costs are excluded from coin-price comparisons.
+Learned vendors and their items stay listed after you visit. Prices, stock, and observed purchase access are shown for up to 30 days after a visit. A recorded coin price can appear even when the merchant marked the item as unpurchasable. Fresh quotes can be shared across characters with an observed label. Observed access applies to the character who visited. Non-integral per-item copper prices are shown as an exact batch cost. Offers with alternate or unknown costs are excluded from coin-price comparisons.
 
 The bundled Forever database combines eligible [Everloot observations](https://everloot.app/docs/api) with reviewed player contributions. At least three independent reporters are required for a shared item/vendor relation. Classic inventories, coordinates, faction access, and prices are never substituted for missing Forever data.
 
 <!-- forever-coverage:start -->
-**Bundled Forever coverage:** 2 confirmed items and 2 vendors. Source observations as of `2026-11-09T08:20:14.478Z`.
+**Bundled Forever coverage:** 5 confirmed items and 2 vendors. Source observations as of `2026-11-09T08:20:14.478Z`.
 <!-- forever-coverage:end -->
 
 Missing data does not mean the item cannot be bought.
 
-Bundled names and locations require their own corroboration. Unknown locations stay unknown; approximate coordinates are marked `~`. Bundled faction access is unrecorded and is not inferred from NPC reaction toward one player. Bundled records expire when fewer than three reports remain within 30 days. The external source does not record exact client builds for these observations, so post-launch confirmation does not guarantee a match to the latest hotfix.
+Bundled inventory stays listed after corroboration. Bundled names and locations require their own corroboration. Unknown locations stay unknown, and approximate coordinates are marked `~`. Location details can age out independently of inventory. Bundled faction access is unrecorded. The external source does not record exact client builds, and vendors can change after an observation.
 
 Run `/vic status` to open the status view and see the selected dataset, source date, build information, and bundled item/vendor counts. Data refreshes are proposed weekly for maintainer review; accepted data reaches players through addon updates. No companion app or additional addon is required. Updates cannot guarantee current stock or availability to your character.
 
@@ -125,8 +125,8 @@ cost buys the whole purchase stack shown after `/`, rather than one item. Hover 
 row for full cost names; **Unknown cost** means the client did not supply all
 requirements. Revisit merchants to record currency details missing from older
 observations. Open the merchant with learning enabled to update the recorded price.
-Prices and stock reflect past observations, and Forever personal
-observations expire after 30 days.
+Prices and stock reflect past visits and stop displaying after 30 days.
+The seller stays listed.
 
 Select **Set Waypoint** when a vendor has fresh coordinates and your client supports native waypoints. **Remove Waypoint** clears only the matching point created by Vendor Item Check. Closing the browser leaves it in place.
 
