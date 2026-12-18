@@ -48,7 +48,12 @@ local function PublicRecord(record)
     end
     local costs = {}
     for _, cost in ipairs(record.costs or {}) do
-        costs[#costs + 1] = { itemId = PublicValue(cost.itemId), currencyId = PublicValue(cost.currencyId), quantity = PublicValue(cost.quantity) }
+        if cost.itemId or cost.currencyId then
+            costs[#costs + 1] = { itemId = PublicValue(cost.itemId), currencyId = PublicValue(cost.currencyId), quantity = PublicValue(cost.quantity) }
+        else
+            -- Named-only legacy currencies can be displayed locally but have no exportable ID.
+            public.costsComplete = false
+        end
     end
     public.costs = Array(costs)
     if record.location then

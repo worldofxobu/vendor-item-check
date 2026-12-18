@@ -473,3 +473,30 @@ local function tooltipMinimal()
     assert(hasLine(lines, "Sold by vendors") and hasLine(lines, farName) and hasLine(lines, "Elwynn Forest"))
     assert(not hasLine(lines, "approx.") and not hasLine(lines, " / 2"))
 end
+
+@test("renders coin plus item and currency costs")
+local function alternateCurrencies()
+    addon().settings.showPrice = true
+    farMerchant()
+    mock.closeMerchant()
+    local vic = addon()
+    local guid = UnitGUID("player")
+    assert(guid and not issecretvalue(guid))
+    local record = vic.personalIndex[trackedItem][farID][guid]
+    record.hasExtendedCost, record.costsComplete = true, true
+    record.priceCopper, record.quantity = 1200, 2
+    record.costs = {
+        { itemId = 900198, quantity = 2, icon = 134400 },
+        { name = "Honor", quantity = 100, icon = 134401 },
+    }
+    mock.defineItem(900198, { name = "Fixture Token", icon = 134400 })
+    local panel = freshBrowser()
+    selectItem(panel)
+    local offer = panel.index.items[trackedItem].vendors[1]
+    local description = vic:BrowserOfferText(offer)
+    assert(description:find("2 Fixture Token", 1, true) and description:find("100 Honor", 1, true))
+    assert(description:find(" / 2", 1, true) and not offer.copper and offer.alternateCost)
+    mock.setModifiers({ alt = true })
+    local lines = mock.showTooltip("item", { id = trackedItem })
+    assert(hasLine(lines, "Fixture Token") and hasLine(lines, "100 Honor"), "the tooltip lost the actual alternate costs")
+end

@@ -106,10 +106,10 @@ function VIC:BrowserOfferText(vendor, price)
     local access = { A = "Alliance", H = "Horde", N = "Neutral", AH = "Both factions" }
     parts[#parts + 1] = vendor.accessObserved and "Observed access" or (access[vendor.faction] or "Access unverified")
     if vendor.quoteText then parts[#parts + 1] = vendor.quoteText .. " (observed quote)"
-    elseif vendor.alternateCost then parts[#parts + 1] = "Alternate costs apply"
+    elseif vendor.alternateCost then parts[#parts + 1] = self:FormatAlternateCost(vendor)
     elseif price ~= nil then parts[#parts + 1] = (self:FormatMoney(price) or "0c") .. " (Classic reference)"
     else parts[#parts + 1] = MissingPrice(vendor) end
-    if vendor.sharedQuote and vendor.quoteText then
+    if vendor.sharedQuote and (vendor.quoteText or vendor.alternateCost) then
         parts[#parts + 1] = "Last observed on another character; reputation discount may differ"
     end
     if vendor.observedAt then
@@ -121,7 +121,8 @@ function VIC:BrowserOfferText(vendor, price)
 end
 
 local function OfferPrice(self, vendor, reference)
-    local observed = self:FormatOfferPrice(vendor.copper, vendor.quantity ~= 1 and vendor.quantity or nil, self.FormatCoinIcons)
+    local observed = self:FormatAlternateCost(vendor, self.FormatCoinIcons, true)
+        or self:FormatOfferPrice(vendor.copper, vendor.quantity ~= 1 and vendor.quantity or nil, self.FormatCoinIcons)
     return observed and (observed .. (vendor.sharedQuote and " (obs.)" or ""))
         or (vendor.alternateCost and "Alternate cost")
         or self:FormatCoinIcons(reference)
@@ -1331,6 +1332,10 @@ function VIC:OpenBrowser(keepData)
                     GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
                     GameTooltip:SetHyperlink("item:" .. button.row.id)
                     local vendor = button.row.vendor
+                    if vendor.alternateCost then
+                        local cost = self:FormatAlternateCost(vendor)
+                        GameTooltip:AddLine("Recorded cost: " .. cost .. (vendor.sharedQuote and " (observed)" or ""), 0.95, 0.93, 0.88, true)
+                    end
                     if vendor.quantity and vendor.quantity > 1 then
                         GameTooltip:AddLine("Purchase stack: " .. vendor.quantity, 0.67, 0.64, 0.59)
                     end

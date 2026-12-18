@@ -34,7 +34,7 @@ C_MerchantFrame = { GetItemInfo = function(index)
 end }
 
 local VIC = {}
-for _, file in ipairs({ "Data", "DataForever", "Core", "Merchant", "Tooltip", "Options" }) do
+for _, file in ipairs({ "Data", "DataForever", "Core", "Merchant", "Export", "Tooltip", "Options" }) do
     assert(loadfile("VendorItemCheck/" .. file .. ".lua"))("VendorItemCheck", VIC)
 end
 VendorItemCheckDB = { enabled = true, modifierKey = "ALT", customSetting = "preserve" }
@@ -100,6 +100,33 @@ info = VIC:GetItemVendors(100002)
 assert(info.observedPriceText == nil and info.vendors[1].alternateCost)
 local saved = VIC.observations.characters[character].offers["100001:100002"]
 assert(saved.costsComplete and saved.costs[1].itemId == 999)
+assert(VIC:FormatAlternateCost(info.vendors[1]):find("2 Item #999", 1, true))
+-- Item tokens, currency IDs, and legacy named-only currencies can coexist with coins.
+function GetMerchantItemCostInfo() return 3 end
+function GetMerchantItemCostItem(_, index)
+    if index == 1 then return 134400, 2, "item:999" end
+    if index == 2 then return 134401, 40, "currency:1901" end
+    return 134402, 100, nil, "Honor"
+end
+C_CurrencyInfo = { GetCurrencyInfo = function() return { name = "Test Currency", iconFileID = 134401 } end }
+Event("MERCHANT_UPDATE")
+info = VIC:GetItemVendors(100002)
+local costText = VIC:FormatAlternateCost(info.vendors[1])
+assert(costText:find("2 Item #999", 1, true) and costText:find("40 Test Currency", 1, true))
+assert(costText:find("100 Honor", 1, true) and costText:find(" / 2", 1, true))
+assert(info.vendors[1].costsComplete and not info.vendors[1].copper)
+local namedExport = assert(VIC:BuildContribution())
+assert(namedExport:find('"currencyId":1901', 1, true) and namedExport:find('"costsComplete":false', 1, true))
+assert(not namedExport:find('"Honor"', 1, true), "Named-only currencies must not invent export IDs")
+function GetMerchantItemCostInfo() return 4 end
+function GetMerchantItemCostItem(_, index)
+    if index == 1 then return nil, 2, "item:999" end
+end
+Event("MERCHANT_UPDATE")
+info = VIC:GetItemVendors(100002)
+assert(not info.vendors[1].costsComplete and VIC:FormatAlternateCost(info.vendors[1]):find("Unknown cost", 1, true))
+C_CurrencyInfo = nil
+
 slots[1].extended = false
 
 -- Missing slots never delete previously observed inventory. Delayed links are retried.

@@ -94,11 +94,13 @@ local function CostInfo(index, extended)
     if not Number(count, 1) then return costs, false end
     local complete = true
     for slot = 1, math.min(count, 20) do
-        local _, quantity, link = Call(GetMerchantItemCostItem, index, slot)
+        local icon, quantity, link, name = Call(GetMerchantItemCostItem, index, slot)
         local itemID = type(link) == "string" and tonumber(string.match(link, "item:(%d+)"))
         local currencyID = type(link) == "string" and tonumber(string.match(link, "currency:(%d+)"))
-        if Number(quantity, 1) and (itemID or currencyID) then
-            costs[#costs + 1] = { itemId = itemID, currencyId = currencyID, quantity = quantity }
+        if Integer(quantity, 1) and (itemID or currencyID or type(name) == "string" and name ~= "") then
+            costs[#costs + 1] = { itemId = itemID, currencyId = currencyID, quantity = quantity,
+                name = type(name) == "string" and name or nil,
+                icon = (type(icon) == "string" or type(icon) == "number") and icon or nil }
         else
             complete = false
         end
@@ -226,6 +228,46 @@ function VIC:FormatOfferPrice(copper, quantity, formatMoney)
     return Money(copper) .. " / " .. quantity
 end
 
+-- Extended costs are totals for one merchant purchase, never per-item coin prices.
+function VIC:FormatAlternateCost(vendor, formatMoney, compact)
+    if not vendor.alternateCost then return nil end
+    local parts, costCount = {}, 0
+    if Integer(vendor.observedCopper, 1) then
+        parts[#parts + 1] = (formatMoney or self.FormatMoney)(self, vendor.observedCopper)
+    end
+    for _, cost in ipairs(vendor.costs or {}) do
+        if Integer(cost.quantity, 1) then
+            local name, icon = cost.name, cost.icon
+            if cost.itemId then
+                name = Call(C_Item and C_Item.GetItemInfo or GetItemInfo, cost.itemId) or name
+                icon = Call(C_Item and C_Item.GetItemIconByID or GetItemIcon, cost.itemId) or icon
+                name = name or ("Item #" .. cost.itemId)
+            elseif cost.currencyId then
+                local currency = C_CurrencyInfo and Call(C_CurrencyInfo.GetCurrencyInfo, cost.currencyId)
+                if type(currency) == "table" then
+                    name, icon = currency.name or name, currency.iconFileID or icon
+                elseif GetCurrencyInfo then
+                    local legacyName, _, legacyIcon = Call(GetCurrencyInfo, cost.currencyId)
+                    name, icon = legacyName or name, legacyIcon or icon
+                end
+                name = name or ("Currency #" .. cost.currencyId)
+            end
+            if name then
+                costCount = costCount + 1
+                if compact and (type(icon) == "string" or type(icon) == "number") then
+                    parts[#parts + 1] = cost.quantity .. " |T" .. icon .. ":10:10|t"
+                else
+                    parts[#parts + 1] = cost.quantity .. " " .. name
+                end
+            end
+        end
+    end
+    if vendor.costsComplete ~= true or costCount == 0 then parts[#parts + 1] = "Unknown cost" end
+    local text = table.concat(parts, " + ")
+    if Integer(vendor.quantity, 2) then text = text .. " / " .. vendor.quantity end
+    return text
+end
+
 function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
     local entries = self.personalIndex and self.personalIndex[itemID]
     local now = self:ObservationNow()
@@ -264,6 +306,9 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
                     discount = discount,
                     quoteText = self:FormatOfferPrice(copper, chosen.quantity, self.FormatMoney),
                     alternateCost = chosen.hasExtendedCost == true,
+                    observedCopper = chosen.priceCopper,
+                    costs = chosen.costs,
+                    costsComplete = chosen.costsComplete,
                 }
                 if existing then info.vendors[byID[vendorId]] = vendor
                 else info.vendors[#info.vendors + 1] = vendor end

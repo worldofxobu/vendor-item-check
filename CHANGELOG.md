@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Show recorded item-token and currency requirements, including coin-plus-token prices and purchase stack quantities, in browser rows and tooltips.
 - Fixed browser rows intercepting scrollbar input and widened the invisible scrollbar grab area.
 
 - Share recorded Forever vendor prices across characters, labelling other-character quotes as observed while preserving purchase quantities, alternate-cost qualification, and character-specific access.

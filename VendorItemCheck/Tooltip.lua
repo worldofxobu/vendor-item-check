@@ -130,12 +130,16 @@ local function TooltipPrice(self, vendor, reference, showEach)
     if reference ~= nil then return self:FormatCoinIcons(reference) .. " (reference)" end
     local quantity = vendor.quantity
     if quantity == 1 and not showEach then quantity = nil end
-    local price = self:FormatOfferPrice(vendor.copper, quantity, self.FormatCoinIcons)
+    local price = self:FormatAlternateCost(vendor, self.FormatCoinIcons)
+        or self:FormatOfferPrice(vendor.copper, quantity, self.FormatCoinIcons)
     return price and (price .. (vendor.sharedQuote and " (observed)" or ""))
 end
 
 local function CollapsedPrice(self, info)
     if info.price ~= nil then return TooltipPrice(self, nil, info.price) end
+    if #info.vendors == 1 and info.vendors[1].alternateCost then
+        return TooltipPrice(self, info.vendors[1], nil, true)
+    end
     local best, context, comparable, different
     local count = 0
     for _, vendor in ipairs(info.vendors) do
@@ -175,7 +179,7 @@ function VIC:AddVendorSection(tooltip, itemID, itemInfo, isExpanded, hintKey, pr
 
     if not isExpanded then
         local price = settings.showPrice and CollapsedPrice(self, itemInfo)
-        tooltip:AddLine("|cff1eff00Sold by vendor" .. (price and ":|r " .. price or "|r"), 1, 1, 1)
+        tooltip:AddLine("|cff1eff00Sold by vendor" .. (price and ":|r " .. price or "|r"), 1, 1, 1, true)
         if hintKey then
             local caption = hintKey:gsub("%u+", controllerCaptions)
             tooltip:AddLine("Hold " .. caption .. " for locations", 0.67, 0.64, 0.59, true)
@@ -202,7 +206,7 @@ function VIC:AddVendorSection(tooltip, itemID, itemInfo, isExpanded, hintKey, pr
                 location = string.format("%s (%s%.1f, %.1f)", location, vendor.approximate and "~" or "", vendor.x, vendor.y)
             end
             local price = settings.showPrice and TooltipPrice(self, vendor, itemInfo.price)
-            if price and not narrow then
+            if price and not narrow and not vendor.alternateCost then
                 tooltip:AddDoubleLine(location, price, 0.67, 0.64, 0.59, 0.95, 0.93, 0.88)
             else
                 tooltip:AddLine(location, 0.67, 0.64, 0.59, true)

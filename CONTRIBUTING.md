@@ -201,7 +201,14 @@ from the current character, otherwise use the latest fresh quote and set
 `sharedQuote` so browser and tooltip amounts are labelled as observed. Do not
 reverse a quote into a base price or assume the current reputation discount.
 Purchase access and discount-based cheapest-price badges remain character-specific. Merchant quotes retain quantity, stock, alternate costs,
-discount context when exposed, and the exact observed build. Unknown price context
+discount context when exposed, and the exact observed build.
+Capture extended costs using `GetMerchantItemCostInfo` and
+`GetMerchantItemCostItem`, accepting item/currency links and the legacy currency
+name return when no link is supplied. Keep optional cost names/icons local.
+Render costs as totals per purchase stack; retain any additional coin amount and
+mark incomplete requirements as unknown. Never compare extended costs as coin-only
+prices. Exports omit named-only costs without stable IDs and mark the public cost
+list incomplete; the existing export schema remains unchanged. Unknown price context
 is never promoted to a standard buy price. A newer personal offer supersedes an
 overlapping older bundled offer.
 

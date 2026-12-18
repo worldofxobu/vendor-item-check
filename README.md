@@ -119,8 +119,12 @@ reference prices. Forever shares recorded coin prices across your characters. Yo
 recorded quote is preferred; otherwise the latest fresh quote is marked **(obs.)** in
 the browser and **(observed)** in tooltips. Reputation discounts may differ for your
 current character; these amounts are not converted into an assumed base price.
-A dash means no usable coin quote is recorded; alternate-cost offers are labelled
-separately. Open the merchant with learning enabled to update the recorded price.
+A dash means no usable coin quote is recorded. Alternate costs show required item
+tokens or currencies and their quantities, plus coins when needed. The displayed
+cost buys the whole purchase stack shown after `/`, rather than one item. Hover a
+row for full cost names; **Unknown cost** means the client did not supply all
+requirements. Revisit merchants to record currency details missing from older
+observations. Open the merchant with learning enabled to update the recorded price.
 Prices and stock reflect past observations, and Forever personal
 observations expire after 30 days.
 
