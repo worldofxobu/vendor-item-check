@@ -938,14 +938,28 @@ function VIC:OpenBrowser(keepData)
         if panel.SetFrameStrata then panel:SetFrameStrata("DIALOG") end
         if panel.SetClampedToScreen then panel:SetClampedToScreen(true) end
         panel:SetMovable(true)
-        panel:EnableMouse(true)
+        local moving = false
+        local function StartDrag()
+            panel:StartMoving()
+            moving = true
+        end
+        local function StopDrag()
+            if moving then
+                panel:StopMovingOrSizing()
+                moving = false
+            end
+        end
+        local function EnableDrag(frame)
+            frame:EnableMouse(true)
+            frame:RegisterForDrag("LeftButton")
+            frame:SetScript("OnDragStart", StartDrag)
+            frame:SetScript("OnDragStop", StopDrag)
+        end
+        EnableDrag(panel)
         if UISpecialFrames then UISpecialFrames[#UISpecialFrames + 1] = "VendorItemCheckBrowser" end
         self:StyleBrowserSurface(panel, "background", "brass")
         panel.titleBar = self:CreateBrowserSurface(panel, 1, -1, 568, 37, "header", "brass")
-        panel.titleBar:EnableMouse(true)
-        panel.titleBar:RegisterForDrag("LeftButton")
-        panel.titleBar:SetScript("OnDragStart", function() panel:StartMoving() end)
-        panel.titleBar:SetScript("OnDragStop", function() panel:StopMovingOrSizing() end)
+        EnableDrag(panel.titleBar)
         Label(panel.titleBar, "Vendor Item Check", 38, -9, 365, 15, "title", "gold")
         local insignia = self:CreateBrowserSurface(panel.titleBar, 9, -7, 22, 22, "selection", "brass")
         self:BrowserIcon(insignia, "Insignia", 14, 4, -4)
@@ -1358,6 +1372,8 @@ function VIC:OpenBrowser(keepData)
                 else panel.page = panel.page - delta; Refresh() end
             end)
         end
+        EnableDrag(panel.resultsInset)
+        EnableDrag(details)
         Wheel(panel.resultsInset, false)
         Wheel(details, true)
         for _, row in ipairs(panel.list) do Wheel(row, false) end
@@ -1389,6 +1405,7 @@ function VIC:OpenBrowser(keepData)
 
         panel:SetScript("OnShow", function() self:RefreshBrowser(true) end)
         panel:SetScript("OnHide", function()
+            StopDrag()
             ClosePickers()
             if self.choiceMenu then self.choiceMenu:Hide() end
             if self.exportPanel then

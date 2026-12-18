@@ -22,9 +22,9 @@ function CreateFrame(...)
     function frame:SetEnabled(value) self.enabled = value end
     function frame:SetMovable() end
     function frame:EnableMouse() end
-    function frame:RegisterForDrag() end
-    function frame:StartMoving() end
-    function frame:StopMovingOrSizing() end
+    function frame:RegisterForDrag(button) self.dragButton = button end
+    function frame:StartMoving() self.moving = true end
+    function frame:StopMovingOrSizing() self.moving = false end
     return frame
 end
 local VIC = VendorItemCheck
@@ -86,6 +86,16 @@ now = 1800000000
 -- UI navigation, source filtering, search, and asynchronous item-name refresh.
 VIC:OpenBrowser()
 local panel = VIC.browserPanel
+for _, handle in ipairs({ panel, panel.titleBar, panel.resultsInset }) do
+    assert(handle.dragButton == "LeftButton")
+    handle.scripts.OnDragStart(handle)
+    assert(panel.moving)
+    handle.scripts.OnDragStop(handle)
+    assert(not panel.moving)
+end
+panel.scripts.OnDragStart(panel)
+panel.scripts.OnHide(panel)
+assert(not panel.moving)
 assert(panel.rows[1].name == "Item #10")
 assert(panel.titleBar.surface.color[4] == 1 and panel.resultsInset.surface.color[4] == 1)
 assert(panel.list[1].nameLabel:GetText():find("Item #10", 1, true))

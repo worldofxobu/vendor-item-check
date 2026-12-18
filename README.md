@@ -94,7 +94,9 @@ is `Hold ALT or LT / L2 for locations`.
 ## Browse items and vendors
 
 Run `/vic browse`, or click **Browse** in settings, to open the
-browser. The **Items** tab searches known items by name or item ID and lists their
+browser. Hold the left mouse button and drag the title bar or an empty area of the window to move it.
+
+The **Items** tab searches known items by name or item ID and lists their
 sellers. The **Vendors** tab searches names or NPC IDs and shows each vendor's
 known items. Click a seller row to expand it, then choose **Vendor ›** to open its inventory.
 Click an inventory item to return to its sellers. Hover an inventory tile for the native item
