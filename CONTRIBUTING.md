@@ -202,13 +202,16 @@ latest record per character, vendor, and item regardless of age. Only observatio
 from the last 30 days supply local price, stock, purchase access, coordinates, or
 contribution exports. Without a clock, retain known inventory and withhold those
 details. Character GUIDs stay local.
-Other characters can see inventory and recorded prices. Prefer a fresh price
-from the current character, otherwise use the latest fresh price and set
-`sharedQuote` for tooltip price selection. Display the amount directly in each
-view. Keep capture dates and access evidence in the seller details. Preserve the
-price from the merchant visit, including any discount applied at the time.
-Purchase access and discount-based cheapest-price badges remain character-specific. Merchant quotes retain quantity, stock, alternate costs,
-discount context when exposed, and the exact observed build.
+Other characters can see inventory and recorded prices. Prefer a usable recent
+price from the current character. If it is missing or incomplete, select the
+latest usable recent price from another character. A known coin or alternate-cost
+type on the current character constrains the fallback to that type. Preserve the
+amount, purchase quantity, and alternate costs from the same price record.
+Display that amount directly and set `sharedQuote` for tooltip price selection.
+Read purchase access independently from the current character's recent visit.
+When that visit exists, use its stock status as well. Discount filtering and cheapest-price
+comparisons require a price from the current character. Merchant records keep
+their capture dates, discount context when exposed, and exact client build.
 Capture extended costs using `GetMerchantItemCostInfo` and
 `GetMerchantItemCostItem`, accepting item/currency links and the legacy currency
 name return when no link is supplied. Keep optional cost names/icons local.

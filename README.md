@@ -115,9 +115,11 @@ remain searchable by ID. They update when the client supplies the name.
 Prices and stock have separate fields. Stock shows a limited count, **∞** for unlimited,
 **Sold out**, or **?** when unknown. Hover a seller row for the observation date,
 access, approximate coordinates, and purchase quantity. Classic Era coin amounts are
-reference prices. Forever uses your current character's recent price when available,
-then the latest recent price from your other characters. The amount reflects the
-reputation discount at the visit that supplied the price.
+reference prices. Forever uses your current character's recent price when it has
+enough information to display it. Otherwise it uses the latest usable price from
+your other characters with a compatible cost type. The amount reflects the
+discount at the visit that supplied the price. Purchase access, discount filters,
+and cheapest-price badges use your current character's own merchant data.
 In **All records**, a seller can show a recent merchant price alongside its
 bundled location. A visit without readable coordinates preserves the last
 known location until the original coordinates age out.

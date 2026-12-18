@@ -238,6 +238,19 @@ local function ObservedCopper(record)
     end
 end
 
+local function HasUsablePrice(record)
+    if ObservedCopper(record) ~= nil then return true end
+    if record.hasExtendedCost ~= true or not Integer(record.priceCopper, 0) or not Integer(record.quantity, 1) or
+        record.costsComplete ~= true or type(record.costs) ~= "table" or #record.costs == 0 then return false end
+    for _, cost in ipairs(record.costs) do
+        if type(cost) ~= "table" or not Integer(cost.quantity, 1) or
+            not (Integer(cost.itemId, 1) or Integer(cost.currencyId, 1) or type(cost.name) == "string" and cost.name ~= "") then
+            return false
+        end
+    end
+    return true
+end
+
 function VIC:FormatOfferPrice(copper, quantity, formatMoney)
     if copper == nil then return nil end
     local function Money(amount)
@@ -295,7 +308,11 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
     local byID = {}
     for i, vendor in ipairs(info.vendors) do byID[vendor.id] = i end
     for vendorId, characters in pairs(entries or {}) do
-        local latest, quote, sameCharacter, location, locationAt
+        local current = character and characters[character]
+        if not self:IsObservationFresh(current, now) then current = nil end
+        local ownPrice = current and HasUsablePrice(current) and current or nil
+        local costType = current and current.hasExtendedCost
+        local latest, newestFresh, sharedPrice, location, locationAt
         for owner, record in pairs(characters) do
             if not now or record.observedAt <= now then
                 if not latest or record.observedAt > latest.observedAt then latest = record end
@@ -305,10 +322,10 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
                 end
             end
             if self:IsObservationFresh(record, now) then
-                local same = owner == character
-                if not quote or (same and not sameCharacter) or
-                    (same == sameCharacter and record.observedAt > quote.observedAt) then
-                    quote, sameCharacter = record, same
+                if not newestFresh or record.observedAt > newestFresh.observedAt then newestFresh = record end
+                if not ownPrice and owner ~= character and (not sharedPrice or record.observedAt > sharedPrice.observedAt) and
+                    (type(costType) ~= "boolean" or costType == record.hasExtendedCost) and HasUsablePrice(record) then
+                    sharedPrice = record
                 end
             end
         end
@@ -318,7 +335,11 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
             info.vendors[position] = vendor
             vendor.name = latest.vendorName or vendor.name or ("Vendor " .. vendorId)
             vendor.personal, vendor.source = true, "personal"
-            vendor.observedAt = (quote or latest).observedAt
+            local quote = ownPrice or sharedPrice or current or newestFresh
+            local stockRecord = current or quote
+            vendor.observedAt = (stockRecord or latest).observedAt
+            vendor.stock = stockRecord and stockRecord.stock
+            vendor.accessObserved = current ~= nil and current.canPurchase == true
 
             -- Inventory timestamps do not determine which coordinates are still usable.
             local expires = locationAt and locationAt + MAX_AGE
@@ -334,12 +355,11 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
             end
 
             if quote then
-                local discount = sameCharacter and quote.discount
+                local discount = quote == current and quote.discount
                 if Number(discount, 0.000001) and discount <= 1 then vendor.discount = discount end
-                vendor.stock, vendor.quantity = quote.stock, quote.quantity
-                vendor.accessObserved = sameCharacter and quote.canPurchase == true
+                vendor.quantity = quote.quantity
                 vendor.copper = ObservedCopper(quote)
-                vendor.sharedQuote = not sameCharacter
+                vendor.sharedQuote = quote ~= current
                 vendor.quoteText = self:FormatOfferPrice(vendor.copper, quote.quantity, self.FormatMoney)
                 vendor.alternateCost = quote.hasExtendedCost == true
                 vendor.observedCopper, vendor.costs, vendor.costsComplete = quote.priceCopper, quote.costs, quote.costsComplete
@@ -351,7 +371,7 @@ function VIC:MergePersonalVendors(itemID, info, hiddenVendors)
     if info.totalCount > 0 then info.enemyOnly = false end
     local quotes = 0
     for _, vendor in ipairs(info.vendors) do
-        if vendor.quoteText and vendor.accessObserved and vendor.stock ~= 0 then
+        if vendor.quoteText and not vendor.sharedQuote and vendor.accessObserved and vendor.stock ~= 0 then
             quotes = quotes + 1
             info.observedPriceText = vendor.quoteText
         end

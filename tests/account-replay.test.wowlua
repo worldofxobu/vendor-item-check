@@ -46,6 +46,15 @@ local function counts()
     assert(not issecretvalue(guid) and guid == "Player-1-00000003", "mock character switch failed")
     local alt = offer(3371, 1286)
     assert(alt.copper == 20 and alt.quantity == 5 and alt.quoteText, "the other saved character lost its own quote")
+    local incomplete = addon.personalIndex[3371][1286][guid]
+    local costType = incomplete.hasExtendedCost
+    incomplete.hasExtendedCost = nil
+    local fallback = offer(3371, 1286)
+    assert(fallback.copper == 18 and fallback.quantity == 5 and fallback.sharedQuote and not fallback.discount,
+        "missing price context on the current character must allow a recent price from another character")
+    assert(fallback.accessObserved == (incomplete.canPurchase == true) and fallback.stock == incomplete.stock,
+        "the fallback price must preserve the current character's access and stock")
+    incomplete.hasExtendedCost = costType
     mock.setPlayer({ guid = "Player-1-00000004" })
     local outsider = offer(3371, 1286)
     assert(outsider.quoteText and outsider.copper and outsider.sharedQuote and not outsider.accessObserved and outsider.personal, "shared quote must not grant access")

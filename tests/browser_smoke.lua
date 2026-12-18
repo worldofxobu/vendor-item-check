@@ -160,6 +160,12 @@ assert(not renderedPrice:find("(obs.)", 1, true) and not renderedPrice:find("Cla
 local offerDetails = VIC:BrowserOfferText(panel.details[1].row.vendor)
 assert(offerDetails:find("4c|r each", 1, true) and offerDetails:find("Last recorded", 1, true))
 assert(not offerDetails:find("observed", 1, true) and not offerDetails:find("another character", 1, true))
+VIC.personalIndex[20][2].owner = { observedAt = now, quantity = 1, priceCopper = 35,
+    stock = 1, canPurchase = true, discount = 0.8 }
+VIC:RefreshBrowser(true)
+local fallback = panel.details[1].row.vendor
+assert(panel.details[1].offer:GetText() == renderedPrice and fallback.accessObserved and fallback.stock == 1)
+assert(not fallback.cheapest and not VIC:BuildBrowserIndex({ discounted = true }).items[20])
 panel.search:SetText("no match")
 VIC:RefreshBrowser()
 assert(#panel.rows == 0)

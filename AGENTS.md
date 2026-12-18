@@ -14,7 +14,7 @@
 - Change versions, create tags, or publish releases only when requested. Follow the release procedure and verify the installable ZIP layout when changing packaging. Exclude tests, contributor docs, and agent instructions from addon packages.
 - Keep credentials and tokens out of repository files, logs, and public documentation.
 
-- Display fresh local vendor prices directly across characters, preserving purchase quantities and alternate costs. Keep access and discount-based cheapest badges character-specific, and never infer a base price from an unknown discount.
+- Display fresh local vendor prices directly across characters. Prefer a usable current-character price, then a fresh price from another character that matches any known cost type. Keep purchase access and discount-based cheapest badges character-specific, and never infer a base price from an unknown discount.
 - Keep learned and corroborated Forever inventories discoverable regardless of age. Apply freshness to price, stock, purchase access, and waypoint evidence independently. Source omissions alone never remove a confirmed seller.
 - Merge overlapping Forever sellers without letting bundled inventory dates hide fresh local prices or incomplete scans erase usable coordinates. Preserve the original date of any location carried across visits.
 

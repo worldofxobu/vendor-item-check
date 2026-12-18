@@ -220,6 +220,38 @@ end
 sharedRecord.hasExtendedCost = true
 shared = VIC:GetItemVendors(100008)
 assert(shared.vendors[1].alternateCost and not shared.vendors[1].copper)
+
+local currentRecord = { observedAt = now, vendorName = "Shared vendor", quantity = 1,
+    priceCopper = 99, stock = 2, canPurchase = true, discount = 0.8 }
+local records = VIC.personalIndex[100008][100009]
+records[character] = currentRecord
+records["another-character"] = { observedAt = now - 10, hasExtendedCost = false, priceCopper = 35,
+    quantity = 5, stock = 8, canPurchase = true, discount = 0.9 }
+records["older-character"] = { observedAt = now - 20, hasExtendedCost = false, priceCopper = 50, quantity = 2 }
+records["expired-character"] = { observedAt = now - 31 * 86400, hasExtendedCost = false, priceCopper = 1, quantity = 1 }
+records["incomplete-character"] = { observedAt = now - 5, hasExtendedCost = false, priceCopper = 60 }
+shared = VIC:GetItemVendors(100008)
+local fallback = shared.vendors[1]
+assert(fallback.copper == 35 and fallback.quantity == 5 and fallback.sharedQuote, "Use the latest usable price")
+assert(fallback.accessObserved and fallback.stock == 2 and not fallback.discount and not shared.observedPriceText,
+    "Current-character access and stock stay independent of the shared price")
+currentRecord.canPurchase = false
+assert(not VIC:GetItemVendors(100008).vendors[1].accessObserved, "Other characters cannot grant purchase access")
+currentRecord.hasExtendedCost, currentRecord.priceCopper = false, 0
+local own = VIC:GetItemVendors(100008).vendors[1]
+assert(own.copper == 0 and not own.sharedQuote, "A usable price from the current character still wins")
+currentRecord.hasExtendedCost = true
+assert(VIC:GetItemVendors(100008).vendors[1].alternateCost and not VIC:GetItemVendors(100008).vendors[1].copper,
+    "A shared coin price cannot stand in for known alternate costs")
+records["another-character"].hasExtendedCost = true
+records["another-character"].costs = { { currencyId = 8, quantity = 3 } }
+records["another-character"].costsComplete = true
+fallback = VIC:GetItemVendors(100008).vendors[1]
+assert(fallback.alternateCost and fallback.sharedQuote and fallback.quantity == 5 and not fallback.accessObserved)
+assert(VIC:FormatAlternateCost(fallback):find("3 Currency #8", 1, true))
+records["another-character"].observedAt = now - 31 * 86400
+fallback = VIC:GetItemVendors(100008).vendors[1]
+assert(fallback.alternateCost and not fallback.sharedQuote and not fallback.copper, "Expired compatible prices stay hidden")
 VIC.personalIndex = savedIndex
 
 -- Recording off and addon off both stop collection; old observations remain readable.
