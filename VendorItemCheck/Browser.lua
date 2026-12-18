@@ -104,26 +104,22 @@ function VIC:BrowserOfferText(vendor, price)
         parts[#parts + 1] = string.format("%s%.1f, %.1f", vendor.approximate and "~" or "", vendor.x, vendor.y)
     end
     local access = { A = "Alliance", H = "Horde", N = "Neutral", AH = "Both factions" }
-    parts[#parts + 1] = vendor.accessObserved and "Observed access" or (access[vendor.faction] or "Access unverified")
-    if vendor.quoteText then parts[#parts + 1] = vendor.quoteText .. " (observed quote)"
+    parts[#parts + 1] = vendor.accessObserved and "Purchase access recorded" or (access[vendor.faction] or "Access unverified")
+    if vendor.quoteText then parts[#parts + 1] = vendor.quoteText
     elseif vendor.alternateCost then parts[#parts + 1] = self:FormatAlternateCost(vendor)
     elseif price ~= nil then parts[#parts + 1] = (self:FormatMoney(price) or "0c") .. " (Classic reference)"
     else parts[#parts + 1] = MissingPrice(vendor) end
-    if vendor.sharedQuote and (vendor.quoteText or vendor.alternateCost) then
-        parts[#parts + 1] = "Last observed on another character; reputation discount may differ"
-    end
     if vendor.observedAt then
-        parts[#parts + 1] = "Observed " .. (date and date("%Y-%m-%d", vendor.observedAt) or tostring(vendor.observedAt))
-        if vendor.stock then parts[#parts + 1] = vendor.stock == -1 and "Stock: unlimited when observed" or ("Stock observed: " .. vendor.stock) end
+        parts[#parts + 1] = "Last recorded " .. (date and date("%Y-%m-%d", vendor.observedAt) or tostring(vendor.observedAt))
+        if vendor.stock then parts[#parts + 1] = "Stock at visit: " .. (vendor.stock == -1 and "unlimited" or vendor.stock) end
     end
     if vendor.quantity and vendor.quantity > 1 then parts[#parts + 1] = "Purchase stack: " .. vendor.quantity end
     return table.concat(parts, " | ")
 end
 
 local function OfferPrice(self, vendor, reference)
-    local observed = self:FormatAlternateCost(vendor, self.FormatCoinIcons, true)
+    return self:FormatAlternateCost(vendor, self.FormatCoinIcons, true)
         or self:FormatOfferPrice(vendor.copper, vendor.quantity ~= 1 and vendor.quantity or nil, self.FormatCoinIcons)
-    return observed and (observed .. (vendor.sharedQuote and " (obs.)" or ""))
         or (vendor.alternateCost and "Alternate cost")
         or self:FormatCoinIcons(reference)
         or "—"
@@ -1334,7 +1330,7 @@ function VIC:OpenBrowser(keepData)
                     local vendor = button.row.vendor
                     if vendor.alternateCost then
                         local cost = self:FormatAlternateCost(vendor)
-                        GameTooltip:AddLine("Recorded cost: " .. cost .. (vendor.sharedQuote and " (observed)" or ""), 0.95, 0.93, 0.88, true)
+                        GameTooltip:AddLine("Cost: " .. cost, 0.95, 0.93, 0.88, true)
                     end
                     if vendor.quantity and vendor.quantity > 1 then
                         GameTooltip:AddLine("Purchase stack: " .. vendor.quantity, 0.67, 0.64, 0.59)

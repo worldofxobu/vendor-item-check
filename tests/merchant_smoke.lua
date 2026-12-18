@@ -175,11 +175,13 @@ assert(shared.vendors[1].quoteText:find(" / 2", 1, true))
 for _, expanded in ipairs({ false, true }) do
     tip.lines = {}
     VIC:AddVendorSection(tip, 100008, shared, expanded)
-    local labelled = false
+    local showsBatch = false
     for _, line in ipairs(tip.lines) do
-        labelled = labelled or ((line.left or "") .. (line.right or "")):find("(observed)", 1, true)
+        local text = (line.left or "") .. (line.right or "")
+        showsBatch = showsBatch or text:find(" / 2", 1, true)
+        assert(not text:find("(observed)", 1, true), "The amount should appear without a provenance suffix")
     end
-    assert(labelled, "Shared prices must be labelled in collapsed and expanded tooltips")
+    assert(showsBatch, "Shared batch prices must render in collapsed and expanded tooltips")
 end
 sharedRecord.hasExtendedCost = true
 shared = VIC:GetItemVendors(100008)

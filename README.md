@@ -8,17 +8,17 @@ Vendor Item Check is a lightweight, zero-dependency addon for **World of Warcraf
 - **Hold to Expand**: Hold `Alt` or your configured keyboard modifier to show vendor names, zones and coordinates. On Forever, a controller trigger or shoulder button can also expand the item tooltip. Release to collapse without re-hovering.
 - **Faction Filtering**: Filters known faction restrictions. The browser labels trusted and unknown access separately.
 - **Closest Vendor Priority**: Sorts vendors in your current zone and nearest coordinates to the top of the list.
-- **Vendor Purchase Price**: Displays historical reference prices on Classic Era and observed quotes from Forever merchant visits across your characters, including purchase quantities.
+- **Vendor Purchase Price**: Displays historical reference prices on Classic Era and prices from Forever merchant visits across your characters, including purchase quantities.
 - **Configurable Limit**: Caps long vendor lists for ubiquitous items (e.g. Refreshing Spring Water, Mild Spices) and displays a clean `+N more` counter.
 - **Zero Dependencies**: Includes separate bundled datasets for each client. Classic Era has 1,931 items and 956 vendors; Forever includes only corroborated observations from the live game.
 
 ## Forever data coverage
 
-On Forever, the addon automatically learns from merchants you visit. Open a merchant window, then hover an observed item anywhere to see who sold it. Hold your modifier for locations and qualified prices. Hover a seller row in the browser for its observation date. Recording stays local and is enabled by default. Turn it off with `/vic recording off` or **Learn from merchants I visit** in settings.
+On Forever, the addon automatically learns from merchants you visit. Open a merchant window, then hover a recorded item anywhere to see who sold it. Hold your modifier for locations and prices. Hover a seller row in the browser for the date of the visit. Recording stays local and is enabled by default. Turn it off with `/vic recording off` or **Learn from merchants I visit** in settings.
 
-Recording requires the game to expose both the merchant's and your character's identity. If your character's identity is restricted, saved inventory and fresh observed quotes remain visible with unverified access.
+Recording requires the game to expose both the merchant's and your character's identity. If your character's identity is restricted, saved inventory and recent prices remain visible with unverified access.
 
-Learned vendors and their items stay listed after you visit. Prices, stock, and observed purchase access are shown for up to 30 days after a visit. A recorded coin price can appear even when the merchant marked the item as unpurchasable. Fresh quotes can be shared across characters with an observed label. Observed access applies to the character who visited. Non-integral per-item copper prices are shown as an exact batch cost. Offers with alternate or unknown costs are excluded from coin-price comparisons.
+Learned vendors and their items stay listed after you visit. Prices, stock, and purchase access are shown for up to 30 days after a visit. A coin price can appear even when the merchant marked the item as unpurchasable. Prices are shared across your characters. Purchase access applies to the character who visited. Non-integral per-item copper prices are shown as an exact batch cost. Offers with alternate or unknown costs are excluded from coin-price comparisons.
 
 The bundled Forever database combines eligible [Everloot observations](https://everloot.app/docs/api) with reviewed player contributions. At least three independent reporters are required for a shared item/vendor relation. Classic inventories, coordinates, faction access, and prices are never substituted for missing Forever data.
 
@@ -115,10 +115,9 @@ remain searchable by ID. They update when the client supplies the name.
 Prices and stock have separate fields. Stock shows a limited count, **∞** for unlimited,
 **Sold out**, or **?** when unknown. Hover a seller row for the observation date,
 access, approximate coordinates, and purchase quantity. Classic Era coin amounts are
-reference prices. Forever shares recorded coin prices across your characters. Your own
-recorded quote is preferred; otherwise the latest fresh quote is marked **(obs.)** in
-the browser and **(observed)** in tooltips. Reputation discounts may differ for your
-current character; these amounts are not converted into an assumed base price.
+reference prices. Forever uses your current character's recent price when available,
+then the latest recent price from your other characters. The amount reflects the
+reputation discount at the visit that supplied the price.
 A dash means no usable coin quote is recorded. Alternate costs show required item
 tokens or currencies and their quantities, plus coins when needed. The displayed
 cost buys the whole purchase stack shown after `/`, rather than one item. Hover a

@@ -7,7 +7,7 @@
 Capture the current addon at its standard viewport with
 `python3 tests/run_wowlua.py --screenshots .cache/wowlua-review`. Add `--compact`
 for the synthetic 480 × 800 viewport. The anonymized account replay uses its recorded
-viewport and checks Accurate Slugs prices, shared-price labels and character-specific access, and full contribution selection.
+viewport and checks Accurate Slugs prices, shared prices, character-specific access, and full contribution selection.
 
 | Figma frames | WoWLua screenshots |
 | --- | --- |

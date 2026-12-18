@@ -75,7 +75,7 @@ an in-game controller check.
 `GetItemVendors(itemID, filters)`. Optional filters select `source` (`personal` or
 `bundled`; omitted means both) and `allFactions`; existing tooltip callers retain
 their behavior. Browser zone filtering follows offer resolution. Do not bypass
-freshness, observed-price qualification, or character-specific access checks.
+freshness, price qualification, or character-specific access checks.
 Search indexes are transient; item
 names resolve in batches of at most 40 every 50 ms from guarded client APIs,
 prioritizing visible items. Retry unresolved requests after five seconds and refresh
@@ -100,7 +100,7 @@ production TOCs. WoWLua preserves package-relative asset paths and uses its
 `X-VIC-Media-Folder` TOC field to resolve the same assets in development builds.
 
 Run `lua tests/browser_smoke.lua` for synthetic cross-link navigation, filtering,
-name loading, expiry, shared-price labelling, access isolation, and waypoint ownership. In each supported
+name loading, expiry, shared prices, access isolation, and waypoint ownership. In each supported
 client, also inspect layout at common UI scales, long/localized names, item hover,
 search/paging, live merchant refresh, and map/coordinate fallback behavior. Verify closing the browser, replacing destinations, and preserving user waypoints.
 
@@ -132,7 +132,7 @@ saving source edits to rebuild the addon.
 
 The account replay uses anonymized saved observations and an item catalog in
 `tests/profiles/account-replay.json`. The replay mock pins the observations to the
-capture date. The fixture exercises browser rendering, shared-price labels, and access isolation using historical
+capture date. The fixture exercises browser rendering, shared prices, and access isolation using historical
 observations. Keep private SavedVariables and account files outside the tracked fixture.
 
 Select **WoWLua: My SavedVariables** to open the browser on login with a local
@@ -187,8 +187,8 @@ using guarded modern APIs or legacy fallbacks. Pending links retry only for the
 same merchant session. Missing/filtered slots never prove an inventory removal.
 Check unit GUIDs and names for secret values before parsing, comparing, or storing
 them. A restricted GUID skips the scan. Require a readable player GUID to show
-current-character access from saved observations. Shared quotes remain readable
-without a readable current GUID, but must be labelled as observed.
+current-character access from saved observations. Shared prices remain visible
+without a readable current GUID.
 The latest offer per NPC/item/character is saved under the versioned
 `VendorItemCheckDB.observations` subtree; existing flat settings remain compatible.
 Unknown future observation schemas are preserved and recording stays unavailable.
@@ -198,10 +198,11 @@ latest record per character, vendor, and item regardless of age. Only observatio
 from the last 30 days supply local price, stock, purchase access, coordinates, or
 contribution exports. Without a clock, retain known inventory and withhold those
 details. Character GUIDs stay local.
-Other characters can see inventory and recorded coin quotes. Prefer a fresh quote
-from the current character, otherwise use the latest fresh quote and set
-`sharedQuote` so browser and tooltip amounts are labelled as observed. Do not
-reverse a quote into a base price or assume the current reputation discount.
+Other characters can see inventory and recorded prices. Prefer a fresh price
+from the current character, otherwise use the latest fresh price and set
+`sharedQuote` for tooltip price selection. Display the amount directly in each
+view. Keep capture dates and access evidence in the seller details. Preserve the
+price from the merchant visit, including any discount applied at the time.
 Purchase access and discount-based cheapest-price badges remain character-specific. Merchant quotes retain quantity, stock, alternate costs,
 discount context when exposed, and the exact observed build.
 Capture extended costs using `GetMerchantItemCostInfo` and
@@ -373,7 +374,7 @@ because cross-source identities cannot be established automatically.
 Prices and quantities remain reported quote evidence, not a generally applicable
 purchase price. A matching amount from three players does not establish that a
 different character gets the same discount or access. Bundled prices stay hidden;
-local recorded quotes are shared across characters with observed-price labels.
+local recorded prices are shared across characters.
 
 The builder reads accepted contributions automatically, includes a review-index
 checksum and source attribution, and selects newer qualifying offers without
@@ -415,7 +416,7 @@ build, interface and dataset date when performing these checks on each client:
 - Confirm Forever never shows Classic-only vendors or ambiguous prices. Check
   personal quotes against merchant purchase quantities, alternate costs, reputation
   discounts and vendor-specific differences. Switch characters and confirm recorded
-  prices remain visible with observed labels while access and cheapest badges do not transfer. Disable recording and confirm existing observations survive.
+  prices remain visible and access and cheapest badges stay character-specific. Disable recording and confirm existing observations survive.
 - Verify Classic faction filtering, price references and legacy tooltip hooks.
 
 Live source availability alone does not verify in-game behavior. Populated Forever

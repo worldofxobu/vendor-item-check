@@ -302,7 +302,7 @@ function VIC:CreateOptionsPanel()
     CreateStepper(form, -47)
     CreateCheckbox(form, "showClosestFirst", "Prioritize nearby vendors", "List current-zone vendors first.", -78)
     CreateCheckbox(form, "showCoordinates", "Show coordinates", "Include known or approximate coordinates.", -104)
-    CreateCheckbox(form, "showPrice", "Show purchase prices", "Include Classic reference prices or this character's observed quotes.", -130)
+    CreateCheckbox(form, "showPrice", "Show purchase prices", "Show Forever merchant prices or Classic Era reference prices.", -130)
 
     Rule(form, -155, 282)
     Text(form, "Expansion controls", 0, -164, 282, "GameFontNormal")

@@ -29,7 +29,7 @@ local function offer(item: number, vendor: number): any
     error("Observed vendor is absent")
 end
 
-@test("loads all saved Forever observations and shares observed prices without transferring access")
+@test("loads all saved Forever observations and shares prices without transferring access")
 local function counts()
     local addon = vic()
     assert(addon.client == "forever", "Forever did not initialize")
@@ -122,7 +122,7 @@ local function sellers()
     assert(#offered >= 29, "recorded sellers are missing")
     assert(panel.details[1].row and panel.details[1].vendorLink:IsShown() and not panel.details[1].info, "the first seller must expand inline")
     mock.hover(panel.details[1])
-    assert(table.concat(mock.tooltipLines(), " "):find("Observed access", 1, true), "saved evidence is absent")
+    assert(table.concat(mock.tooltipLines(), " "):find("Purchase access recorded", 1, true), "saved evidence is absent")
     mock.hover(nil)
     local expanded = panel.expanded
     mock.click(panel.details[1].vendorLink)

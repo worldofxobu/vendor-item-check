@@ -130,9 +130,8 @@ local function TooltipPrice(self, vendor, reference, showEach)
     if reference ~= nil then return self:FormatCoinIcons(reference) .. " (reference)" end
     local quantity = vendor.quantity
     if quantity == 1 and not showEach then quantity = nil end
-    local price = self:FormatAlternateCost(vendor, self.FormatCoinIcons)
+    return self:FormatAlternateCost(vendor, self.FormatCoinIcons)
         or self:FormatOfferPrice(vendor.copper, quantity, self.FormatCoinIcons)
-    return price and (price .. (vendor.sharedQuote and " (observed)" or ""))
 end
 
 local function CollapsedPrice(self, info)
