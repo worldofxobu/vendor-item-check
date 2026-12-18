@@ -1,0 +1,70 @@
+name: Pull request validation
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  python-and-lua:
+    name: PR Python and Lua
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1
+          lua_bin="$RUNNER_TEMP/lua-5.1-bin"
+          mkdir -p "$lua_bin"
+          ln -s "$(command -v lua5.1)" "$lua_bin/lua"
+          ln -s "$(command -v luac5.1)" "$lua_bin/luac"
+          printf '%s\n' "$lua_bin" >> "$GITHUB_PATH"
+      - name: Run Python test suite
+        run: python3 tests/run_tests.py
+      - name: Run Lua 5.1 smoke tests
+        run: |
+          for test in tests/smoke.lua tests/*_smoke.lua; do
+            lua5.1 "$test"
+          done
+
+  wowlua:
+    name: PR WoWLua
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install WoWLua 0.13.15
+        run: |
+          archive="$RUNNER_TEMP/wowlua-v0.13.15-x86_64-unknown-linux-gnu.tar.gz"
+          install_dir="$RUNNER_TEMP/wowlua-bin"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            https://github.com/DomenikIrrgang/wowlua/releases/download/v0.13.15/wowlua-v0.13.15-x86_64-unknown-linux-gnu.tar.gz
+          printf '%s  %s\n' 'c4852ce635f03e3d19beece25558a261c498a6fe45a12f4f0bba2872049a683c' "$archive" | sha256sum --check --strict
+          mkdir -p "$install_dir"
+          tar -xzf "$archive" --strip-components=1 -C "$install_dir"
+          "$install_dir/wowlua" --version
+          printf '%s\n' "$install_dir" >> "$GITHUB_PATH"
+      - name: Check both client flavors
+        run: wowlua check --locked --message-format github
+      - name: Test the Forever UI
+        run: wowlua test --locked --message-format github
+      - name: Build both client flavors
+        run: wowlua build --locked --message-format github

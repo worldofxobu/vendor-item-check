@@ -26,7 +26,7 @@ Never upload account credentials, authentication tokens, or private server login
    python3 tests/run_tests.py
    ```
 
-   When a Lua interpreter is available, you can also run:
+   With Lua 5.1 available, run the smoke tests:
 
    ```sh
    lua tests/smoke.lua
@@ -40,6 +40,18 @@ Never upload account credentials, authentication tokens, or private server login
 
 4. Update `CHANGELOG.md` for user-facing changes under `[Unreleased]`.
 5. Avoid adding heavy runtime libraries unless the benefit clearly outweighs the addon size and maintenance cost.
+
+### Pull-request checks
+
+The [Pull request validation workflow](.github/workflows/pr-validation.yml) runs
+on every pull request. **PR Python and Lua** runs the Python test runner and
+all Lua 5.1 smoke tests. **PR WoWLua** checks and builds both supported flavors
+and runs the Forever UI tests using the pinned tool version and lockfile. The
+workflow uses public dependencies and runs without repository secrets.
+
+Once the jobs have run on GitHub, add **PR Python and Lua** and **PR WoWLua**
+as required status checks on the default branch to block merges on failure.
+[GitHub branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-status-checks-before-merging)
 
 ## Style
 
@@ -345,9 +357,11 @@ budget, review the provider's bulk-export/API options before changing the import
 never accept a truncated result. API or licence changes also require importer review.
 
 `python3 scripts/update_data_docs.py --check` verifies documentation without writing.
-Keep `scripts/build_data.py --check` passing in every data update. Since PRs created
-with the built-in token may not trigger other workflows, all required checks run
-inside the refresh job before it creates a PR. In-game verification is separate.
+Keep `scripts/build_data.py --check` passing in every data update. The refresh job
+runs the data checks and Lua smoke tests before opening the PR. On a
+workflow-created PR, select **Approve workflows to run** if GitHub asks for
+approval, then review both PR checks. In-game verification is separate.
+[GitHub workflow triggers](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow)
 
 ### Review and accept contributions
 
