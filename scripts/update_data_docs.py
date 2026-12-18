@@ -20,14 +20,14 @@ def update(root, dataset, check=False):
     if not items:
         summary += " No qualifying offers are bundled; Forever tooltips remain unchanged for unknown items."
     readme = root / "README.md"
-    text = readme.read_text()
+    text = readme.read_text(encoding="utf-8")
     pattern = re.escape(START) + r".*?" + re.escape(END)
     updated_readme, count = re.subn(pattern, START + "\n" + summary + "\n" + END, text, flags=re.S)
     if count != 1:
         raise ValueError("README must have exactly one Forever coverage block")
 
     changelog = root / "CHANGELOG.md"
-    history = changelog.read_text()
+    history = changelog.read_text(encoding="utf-8")
     before, separator, unreleased = history.partition("## [Unreleased]\n")
     if not separator:
         raise ValueError("Missing Unreleased changelog section")
@@ -47,11 +47,11 @@ def update(root, dataset, check=False):
     else:
         for path, old, new in changes:
             if old != new:
-                path.write_text(new)
+                path.write_text(new, encoding="utf-8")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    update(ROOT, compile_sources(json.loads(SNAPSHOT.read_text())), args.check)
+    update(ROOT, compile_sources(json.loads(SNAPSHOT.read_text(encoding="utf-8"))), args.check)

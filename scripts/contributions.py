@@ -84,7 +84,7 @@ def read_document(path):
 
 
 def load_index(root):
-    index = json.loads((root / "index.json").read_text())
+    index = json.loads((root / "index.json").read_text(encoding="utf-8"))
     if not isinstance(index, dict) or set(index) != {"schema", "asOf", "files"} or index["schema"] != 1 or not isinstance(index["files"], list):
         raise ValueError("Invalid contribution review index")
     return index

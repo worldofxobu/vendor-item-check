@@ -257,7 +257,9 @@ Unknown items have no vendor section; absence is never proof that no vendor exis
 
 ### Reproduce or refresh Forever data
 
-Python standard library only; no runtime addon dependencies are added.
+The data commands use the Python standard library. Snapshots, contribution
+ledgers, generated Lua, and coverage documentation use UTF-8 file encoding.
+Run the same commands on Windows with the system code page and Python defaults.
 
 ```sh
 # Default: reproduce DataForever.lua from the committed source snapshot, offline.

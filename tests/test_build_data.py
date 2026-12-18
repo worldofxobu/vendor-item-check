@@ -46,7 +46,7 @@ def snapshot(rows=None):
 def empty_contributions(directory):
     root = Path(directory) / "contributions"
     root.mkdir()
-    (root / "index.json").write_text(json.dumps({"schema": 1, "asOf": None, "files": []}))
+    (root / "index.json").write_text(json.dumps({"schema": 1, "asOf": None, "files": []}), encoding="utf-8")
     return root
 
 
@@ -201,12 +201,12 @@ class BuildDataTests(unittest.TestCase):
 
     def test_deterministic_lua_and_string_escaping(self):
         data = builder.compile_snapshot(snapshot())
-        data["vendors"][100001]["name"] = 'Éowyn "test"\\\n'
+        data["vendors"][100001]["name"] = 'Éowyn あ "test"\\\n'
         text = builder.render(data, "test-checksum")
         self.assertEqual(text, builder.render(data, "test-checksum"))
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "Data.lua"
-            path.write_text(text)
+            path.write_text(text, encoding="utf-8")
             if shutil.which("luac"):
                 subprocess.run(["luac", "-p", str(path)], check=True)
 
@@ -214,13 +214,13 @@ class BuildDataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source, output = Path(directory) / "source.json", Path(directory) / "Data.lua"
             source.write_bytes(builder.encode(snapshot()))
-            output.write_text("last known good")
+            output.write_text("last known good", encoding="utf-8")
             original = source.read_bytes()
             argv = ["build_data", "--refresh", "--snapshot", str(source), "--output", str(output), "--contributions", str(empty_contributions(directory))]
             with patch.object(sys, "argv", argv), patch.object(builder, "download_snapshot", side_effect=ValueError("unavailable")):
                 with self.assertRaises(ValueError):
                     builder.main()
-            self.assertEqual(output.read_text(), "last known good")
+            self.assertEqual(output.read_text(encoding="utf-8"), "last known good")
             self.assertEqual(source.read_bytes(), original)
 
     def test_publication_failures_preserve_validated_pair(self):
@@ -295,7 +295,7 @@ class BuildDataTests(unittest.TestCase):
             source, output = Path(directory) / "source.json", Path(directory) / "Data.lua"
             source.write_bytes(builder.encode(snapshot()))
             checksum = hashlib.sha256(source.read_bytes()).hexdigest()
-            output.write_text(builder.render(builder.compile_snapshot(snapshot()), checksum))
+            output.write_text(builder.render(builder.compile_snapshot(snapshot()), checksum), encoding="utf-8")
             original_output, original_source = output.read_bytes(), source.read_bytes()
             argv = ["build_data", "--refresh", "--snapshot", str(source), "--output", str(output), "--contributions", str(empty_contributions(directory))]
             fresh_empty = snapshot([])
@@ -321,14 +321,16 @@ class BuildDataTests(unittest.TestCase):
             self.assertEqual(persisted["retainedInventory"][0]["sourceSHA256"], checksum)
             old_offer = data["items"][100002]["offers"][100001]
             self.assertEqual(old_offer["lastSeen"], "2026-11-05T01:00:00Z")
-            self.assertEqual(output.read_text(), builder.render(data, hashlib.sha256(source.read_bytes()).hexdigest()))
+            self.assertEqual(output.read_text(encoding="utf-8"),
+                             builder.render(data, hashlib.sha256(source.read_bytes()).hexdigest()))
 
     def test_unchanged_refresh_does_not_create_metadata_only_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             source, output = Path(directory) / "source.json", Path(directory) / "Data.lua"
             saved = snapshot([])
             source.write_bytes(builder.encode(saved))
-            output.write_text(builder.render(builder.compile_snapshot(saved), hashlib.sha256(builder.encode(saved)).hexdigest()))
+            output.write_text(builder.render(builder.compile_snapshot(saved), hashlib.sha256(builder.encode(saved)).hexdigest()),
+                              encoding="utf-8")
             original_output, original_source = output.read_bytes(), source.read_bytes()
             fresh_empty = snapshot([])
             fresh_empty["pages"][0]["response"]["dataAsOf"] = datetime.now(timezone.utc).isoformat()
@@ -337,7 +339,7 @@ class BuildDataTests(unittest.TestCase):
                 builder.main()
             self.assertEqual(output.read_bytes(), original_output)
             self.assertEqual(source.read_bytes(), original_source)
-            output.write_text("corrupted generated file")
+            output.write_text("corrupted generated file", encoding="utf-8")
             with patch.object(sys, "argv", argv), patch.object(builder, "download_snapshot", return_value=fresh_empty):
                 with self.assertRaisesRegex(ValueError, "Existing output differs"):
                     builder.main()

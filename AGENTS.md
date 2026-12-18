@@ -13,6 +13,7 @@
 - Treat Forever and Classic Era data as separate sources of truth. Never present Classic vendor inventories, locations, faction access, or prices as verified Forever facts. Keep source attribution, observation dates, and reproducible refresh inputs with generated data. Stage the Forever snapshot and Lua before replacing either. Preserve the last validated pair on failure and retain the recovery copy if rollback is blocked.
 - Change versions, create tags, or publish releases only when requested. Follow the release procedure and verify the installable ZIP layout when changing packaging. Exclude tests, contributor docs, and agent instructions from addon packages.
 - Keep credentials and tokens out of repository files, logs, and public documentation.
+- Specify UTF-8 for text file I/O in data tools and use UTF-8 for Lua contribution JSON exchanged with Python.
 
 - Display fresh local vendor prices directly across characters. Prefer a usable current-character price, then a fresh price from another character that matches any known cost type. Keep purchase access and discount-based cheapest badges character-specific, and never infer a base price from an unknown discount.
 - Keep learned and corroborated Forever inventories discoverable regardless of age. Apply freshness to price, stock, purchase access, and waypoint evidence independently. Source omissions alone never remove a confirmed seller.

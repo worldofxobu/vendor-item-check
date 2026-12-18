@@ -19,7 +19,8 @@ import contributions as contributions
 class ContributionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        result = subprocess.run(["lua", "tests/contribution_fixture.lua"], cwd=ROOT, text=True, capture_output=True, check=True)
+        result = subprocess.run(["lua", "tests/contribution_fixture.lua"], cwd=ROOT,
+                                encoding="utf-8", capture_output=True, check=True)
         cls.document = json.loads(result.stdout)
 
     def setUp(self):
@@ -32,7 +33,7 @@ class ContributionTests(unittest.TestCase):
         content = contributions.canonical(document)
         checksum = hashlib.sha256(content).hexdigest()
         (self.root / (checksum + ".json")).write_bytes(content)
-        index = json.loads((self.root / "index.json").read_text())
+        index = json.loads((self.root / "index.json").read_text(encoding="utf-8"))
         index["asOf"] = "2026-11-05T03:10:11.401Z"
         index["files"].append({"file": checksum + ".json", "sha256": checksum, "identity": identity,
                                "reference": "Synthetic independent-contributor review", "reviewedLive": live})
@@ -94,10 +95,10 @@ class ContributionTests(unittest.TestCase):
     def test_unreviewed_or_modified_inputs_are_rejected(self):
         self.add(self.document, "contributor-one", live=False)
         with self.assertRaises(ValueError): self.compile()
-        index = json.loads((self.root / "index.json").read_text())
+        index = json.loads((self.root / "index.json").read_text(encoding="utf-8"))
         index["files"][0]["reviewedLive"] = True
         (self.root / "index.json").write_bytes(contributions.canonical(index))
-        (self.root / index["files"][0]["file"]).write_text("{}")
+        (self.root / index["files"][0]["file"]).write_text("{}", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "checksum"): self.compile()
 
     def test_malformed_private_beta_and_future_records_are_rejected(self):
@@ -114,7 +115,7 @@ class ContributionTests(unittest.TestCase):
 
     def test_reviewed_inventory_remains_after_observation_window(self):
         self.three()
-        index = json.loads((self.root / "index.json").read_text())
+        index = json.loads((self.root / "index.json").read_text(encoding="utf-8"))
         index["asOf"] = "2026-12-10T00:00:00Z"
         (self.root / "index.json").write_bytes(contributions.canonical(index))
         self.assertEqual(set(self.compile()["items"]), {self.document["records"][0]["itemId"]})
@@ -124,25 +125,27 @@ class ContributionTests(unittest.TestCase):
         document["exportedAt"] = int(datetime.now(timezone.utc).timestamp())
         file = self.root / "incoming.json"
         file.write_bytes(contributions.canonical(document))
-        with self.assertRaises(ValueError): contributions.accept_file(file, self.root, "contributor-one", "Review 1", False)
-        self.assertTrue(contributions.accept_file(file, self.root, "contributor-one", "Review 1", True))
-        self.assertFalse(contributions.accept_file(file, self.root, "contributor-one", "Review 1", True))
+        reference = "Review 1 — あ"
+        with self.assertRaises(ValueError): contributions.accept_file(file, self.root, "contributor-one", reference, False)
+        self.assertTrue(contributions.accept_file(file, self.root, "contributor-one", reference, True))
+        self.assertFalse(contributions.accept_file(file, self.root, "contributor-one", reference, True))
+        self.assertEqual(contributions.load_index(self.root)["files"][0]["reference"], reference)
 
     def test_unsafe_paths_and_lua_inputs_are_rejected(self):
         self.add(self.document, "contributor-one")
-        index = json.loads((self.root / "index.json").read_text())
+        index = json.loads((self.root / "index.json").read_text(encoding="utf-8"))
         index["files"][0]["file"] = "../outside.json"
         (self.root / "index.json").write_bytes(contributions.canonical(index))
         with self.assertRaisesRegex(ValueError, "Unsafe"): self.compile()
         path = self.root / "not-json.lua"
-        path.write_text("return { observations = {} }")
+        path.write_text("return { observations = {} }", encoding="utf-8")
         with self.assertRaises(ValueError): contributions.read_document(path)
 
     def test_end_to_end_generated_database_renders_in_tooltip(self):
         self.three()
         dataset = self.compile()
         generated = self.root / "DataForever.lua"
-        generated.write_text(builder.render(dataset, "synthetic-source-checksum"))
+        generated.write_text(builder.render(dataset, "synthetic-source-checksum"), encoding="utf-8")
         script = '''
 local VIC = dofile("tests/contribution_fixture.lua")
 assert(loadfile(arg[1]))("VendorItemCheck", VIC)
@@ -161,7 +164,7 @@ for _, line in ipairs(tip.lines) do
 end
 assert(found, "Reviewed contributions must render as bundled vendors")
 '''
-        subprocess.run(["lua", "-", str(generated)], input=script, text=True, cwd=ROOT, check=True)
+        subprocess.run(["lua", "-", str(generated)], input=script, encoding="utf-8", cwd=ROOT, check=True)
 
 
 if __name__ == "__main__":
