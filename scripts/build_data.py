@@ -6,6 +6,7 @@ Python standard library only. Network refreshes are explicit; the default is off
 
 import argparse
 from collections import defaultdict
+from contextlib import suppress
 from datetime import datetime, timezone, timedelta
 import hashlib
 import json
@@ -13,7 +14,9 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -323,6 +326,62 @@ def compile_sources(snapshot, contributions=None):
     return merge_reviewed(dataset, contributions or contribution_root)
 
 
+def write_synced(file, content):
+    file.write(content)
+    file.flush()
+    os.fsync(file.fileno())
+
+
+def publish(args, previous_snapshot, content, generated, work):
+    """Stage both files. The final Lua replacement commits the refresh."""
+    next_snapshot, backup = work / "snapshot.next", work / "snapshot.previous"
+    next_output = None
+    publishing_snapshot = snapshot_replaced = keep_backup = False
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with tempfile.NamedTemporaryFile(dir=args.output.parent, prefix=f".{args.output.name}.",
+                                         suffix=".tmp", delete=False) as file:
+            next_output = Path(file.name)
+            write_synced(file, generated.encode("utf-8"))
+        if os.name != "nt" and args.output.exists():
+            shutil.copymode(args.output, next_output)
+        if args.refresh:
+            with next_snapshot.open("wb") as file:
+                write_synced(file, content)
+            if previous_snapshot is not None:
+                with backup.open("wb") as file:
+                    write_synced(file, previous_snapshot)
+                if os.name != "nt":
+                    shutil.copymode(args.snapshot, backup)
+                    shutil.copymode(args.snapshot, next_snapshot)
+            publishing_snapshot = True
+            next_snapshot.replace(args.snapshot)
+            snapshot_replaced = True
+        next_output.replace(args.output)
+    except BaseException as failure:
+        rollback = snapshot_replaced
+        if publishing_snapshot and not isinstance(failure, OSError):
+            # A completed replace consumes its staged file, even if interrupted before the next line.
+            rollback = not next_snapshot.exists() and next_output.exists()
+        if rollback:
+            keep_backup = True
+            try:
+                if previous_snapshot is None:
+                    args.snapshot.unlink()
+                else:
+                    backup.replace(args.snapshot)
+            except OSError as error:
+                recovery = f"; previous snapshot preserved at {backup}" if previous_snapshot is not None else ""
+                raise OSError(f"Could not roll back {args.snapshot}{recovery}: {error}") from error
+            keep_backup = False
+        raise
+    finally:
+        for path in (next_output, next_snapshot, None if keep_backup else backup):
+            if path is not None:
+                with suppress(OSError):
+                    path.unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true", help="Fetch current public data instead of the checked-in snapshot")
@@ -333,7 +392,31 @@ def main():
     args = parser.parse_args()
     if args.refresh and args.check:
         parser.error("--refresh and --check are mutually exclusive")
-    old_snapshot = json.loads(args.snapshot.read_text(encoding="utf-8")) if args.snapshot.exists() else None
+    args.snapshot, args.output = args.snapshot.resolve(), args.output.resolve()
+    if args.snapshot == args.output:
+        parser.error("--snapshot and --output must be different files")
+    if args.check:
+        build(args)
+        return
+    if args.refresh:
+        args.snapshot.parent.mkdir(parents=True, exist_ok=True)
+    # Offline rebuilds and refreshes of the same snapshot share a write lock.
+    work = args.snapshot.with_name(f".{args.snapshot.name}.refresh")
+    try:
+        work.mkdir()
+    except FileExistsError:
+        raise ValueError(f"Build already active or awaiting recovery: {work}") from None
+    try:
+        build(args, work)
+    finally:
+        # A retained recovery copy keeps the lock in place until it can be restored.
+        with suppress(OSError):
+            work.rmdir()
+
+
+def build(args, work=None):
+    previous_snapshot = args.snapshot.read_bytes() if args.snapshot.exists() else None
+    old_snapshot = json.loads(previous_snapshot) if previous_snapshot is not None else None
     old_dataset = compile_sources(old_snapshot, args.contributions) if old_snapshot else None
     snapshot = download_snapshot() if args.refresh else old_snapshot
     if snapshot is None:
@@ -366,11 +449,7 @@ def main():
         if previous != generated:
             raise ValueError("Generated Forever data differs from its source snapshot")
     else:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        if args.refresh:
-            args.snapshot.parent.mkdir(parents=True, exist_ok=True)
-            args.snapshot.write_bytes(content)
-        args.output.write_text(generated, encoding="utf-8")
+        publish(args, previous_snapshot, content, generated, work)
     print(f"Forever coverage: {len(dataset['items'])} items, {len(dataset['vendors'])} vendors; data as of {dataset['metadata']['dataAsOf']}")
     if not dataset["items"]:
         print("No corroborated bundled Forever offers. Personal merchant recording remains available.")

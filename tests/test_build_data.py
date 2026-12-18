@@ -50,6 +50,27 @@ def empty_contributions(directory):
     return root
 
 
+def changed_refresh(directory):
+    source = Path(directory) / "source.json"
+    output = Path(directory) / "addon" / "Data.lua"
+    output.parent.mkdir()
+    saved = snapshot()
+    canonical = builder.encode(saved)
+    source.write_bytes(canonical.replace(b"\n", b"\r\n"))
+    output.write_bytes(builder.render(builder.compile_snapshot(saved), hashlib.sha256(canonical).hexdigest()).encode("utf-8"))
+    argv = ["build_data", "--snapshot", str(source), "--output", str(output),
+            "--contributions", str(empty_contributions(directory))]
+    captured_at = datetime.now(timezone.utc).isoformat()
+    changed = snapshot(records())
+    response = changed["pages"][0]["response"]
+    response["dataAsOf"] = captured_at
+    for row in response["records"]:
+        row["capturedAt"] = captured_at
+        if row["kind"] == "vendor":
+            row["items"][0]["itemId"] = 100003
+    return source, output, argv, changed
+
+
 class BuildDataTests(unittest.TestCase):
     def test_independent_confirmation_and_price_ambiguity(self):
         data = builder.compile_snapshot(snapshot())
@@ -201,6 +222,73 @@ class BuildDataTests(unittest.TestCase):
                     builder.main()
             self.assertEqual(output.read_text(), "last known good")
             self.assertEqual(source.read_bytes(), original)
+
+    def test_publication_failures_preserve_validated_pair(self):
+        write_synced, replace = builder.write_synced, Path.replace
+        for failure in ("stage Lua", "stage snapshot", "stage backup", "replace snapshot", "replace Lua",
+                        "interrupt after snapshot replacement"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
+                source, output, argv, changed = changed_refresh(directory)
+                previous = [source.read_bytes(), output.read_bytes()]
+                entries = sorted(p.relative_to(directory) for p in Path(directory).rglob("*"))
+
+                def fail_write(file, content):
+                    name = Path(file.name).name
+                    stage = "stage Lua" if name.startswith(".Data.lua.") else {
+                        "snapshot.next": "stage snapshot", "snapshot.previous": "stage backup",
+                    }.get(name)
+                    if failure == stage:
+                        file.write(content[:20])
+                        raise OSError(f"simulated {failure}")
+                    return write_synced(file, content)
+
+                def fail_replace(path, target):
+                    if (failure == "replace Lua" and target == output.resolve() or
+                        failure == "replace snapshot" and path.name == "snapshot.next"):
+                        raise OSError(f"simulated {failure}")
+                    if failure == "interrupt after snapshot replacement" and path.name == "snapshot.next":
+                        replace(path, target)
+                        raise KeyboardInterrupt(f"simulated {failure}")
+                    return replace(path, target)
+
+                expected_error = KeyboardInterrupt if failure.startswith("interrupt") else OSError
+                with (patch.object(sys, "argv", argv + ["--refresh"]),
+                      patch.object(builder, "download_snapshot", return_value=changed),
+                      patch.object(builder, "write_synced", fail_write),
+                      patch.object(Path, "replace", fail_replace)):
+                    with self.assertRaisesRegex(expected_error, f"simulated {failure}"):
+                        builder.main()
+                self.assertEqual([source.read_bytes(), output.read_bytes()], previous)
+                self.assertEqual(sorted(p.relative_to(directory) for p in Path(directory).rglob("*")), entries)
+                with patch.object(sys, "argv", argv + ["--check"]):
+                    builder.main()
+
+    def test_failed_rollback_retains_recovery_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, output, argv, changed = changed_refresh(directory)
+            old_snapshot, old_output = source.read_bytes(), output.read_bytes()
+            replace = Path.replace
+
+            def unavailable(path, target):
+                if target == output.resolve() or path.name == "snapshot.previous":
+                    raise PermissionError("locked by another process")
+                return replace(path, target)
+
+            with (patch.object(sys, "argv", argv + ["--refresh"]),
+                  patch.object(builder, "download_snapshot", return_value=changed),
+                  patch.object(Path, "replace", unavailable)):
+                with self.assertRaisesRegex(OSError, "previous snapshot preserved"):
+                    builder.main()
+                with self.assertRaisesRegex(ValueError, "awaiting recovery"):
+                    builder.main()
+            work = source.with_name(".source.json.refresh")
+            backup = work / "snapshot.previous"
+            self.assertEqual(backup.read_bytes(), old_snapshot)
+            self.assertEqual(output.read_bytes(), old_output)
+            backup.replace(source)
+            work.rmdir()
+            with patch.object(sys, "argv", argv + ["--check"]):
+                builder.main()
 
     def test_rolling_feed_cannot_remove_confirmed_inventory(self):
         with tempfile.TemporaryDirectory() as directory:

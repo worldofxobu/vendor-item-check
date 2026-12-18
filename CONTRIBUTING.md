@@ -286,8 +286,7 @@ pages with 5,000 records per page. The key is sent only in the authorization hea
 never in snapshot URLs or generated data; redirects are rejected. Offline builds
 and checks need no key and reproduce both anonymous and authenticated snapshots.
 Keep the key out of shell history, source files and logs. A fresh
-network import must have a source date within two days. Failures before validation
-leave existing files untouched. If a complete new feed omits a previously
+network import must have a source date within two days. If a complete new feed omits a previously
 confirmed offer, the next changed snapshot carries it in `retainedInventory`
 with its original observation date, reporter count, and source snapshot checksum
 and date. The original raw evidence remains in Git history. Review and correct
@@ -295,6 +294,20 @@ the relevant source records explicitly when evidence warrants removing an offer.
 Unchanged vendor data leaves the existing snapshot and generated file unchanged.
 The existing generated file must still match its snapshot; reproduce it offline if
 the refresh reports a mismatch.
+
+The builder writes and flushes both files to temporary paths before replacing the
+live snapshot and Lua. If replacing the Lua fails after the snapshot was replaced,
+the builder restores the exact previous snapshot. Rebuilds and refreshes for the
+same snapshot share a write lock. Offline `--check` is read-only.
+
+If a process is interrupted or the filesystem blocks restoration, the recovery
+directory beside the snapshot may remain. For the default snapshot it is
+`scripts/data/.forever-source.json.refresh/`. Wait for any running build to exit
+and run `python3 scripts/build_data.py --check`. If the check succeeds, the pair
+is consistent and the recovery directory can be removed. If the snapshot was
+replaced and the Lua was left in place, restore `snapshot.previous` from that
+directory as the source snapshot, then run `--check` again before removing the
+directory. Use the same `--snapshot` and `--output` paths for isolated datasets.
 
 Initial source check (2026-11-05, data as of 03:10:11.401 UTC): 449 NPC sightings,
 zero vendor reports, zero qualifying item/vendor offers. Keep coverage statements
